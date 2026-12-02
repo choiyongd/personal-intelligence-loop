@@ -1,5 +1,5 @@
 import 'server-only';
-import {admin,deliveryConfigured} from '../beta-store';
+import {newsroomDb,newsroomStorageConfigured} from './storage';
 import {kstNow} from '../kst';
 import {articleById,liveArticles,setLiveArticles,setLiveStaleHook,type Article} from '../articles';
 
@@ -20,11 +20,11 @@ function publish(recent:Article[]){
 }
 
 export async function refreshLive(force=false){
-  if(!deliveryConfigured())return;
+  if(!newsroomStorageConfigured())return;
   if(!force&&Date.now()-loadedAt<FRESH_MS)return;
   inflight??=(async()=>{
     const since=new Date(Date.parse(`${kstNow().date}T00:00:00Z`)-WINDOW_DAYS*864e5).toISOString().slice(0,10);
-    const {data,error}=await admin().from('live_articles').select('article').eq('status','published').gte('issue_date',since).order('issue_date',{ascending:false}).order('published_at',{ascending:true}).limit(300);
+    const {data,error}=await newsroomDb().from('live_articles').select('article').eq('status','published').gte('issue_date',since).order('issue_date',{ascending:false}).order('published_at',{ascending:true}).limit(300);
     if(error)throw new Error(error.message);
     publish((data||[]).map(fromRow).filter((a):a is Article=>Boolean(a)));
     loadedAt=Date.now();
@@ -36,8 +36,8 @@ export async function refreshLive(force=false){
 export async function ensureArticles(ids:string[]){
   await refreshLive();
   const missing=ids.filter(id=>id.startsWith('n-')&&!articleById(id));
-  if(!missing.length||!deliveryConfigured())return;
-  const {data}=await admin().from('live_articles').select('article').eq('status','published').in('id',missing.slice(0,40));
+  if(!missing.length||!newsroomStorageConfigured())return;
+  const {data}=await newsroomDb().from('live_articles').select('article').eq('status','published').in('id',missing.slice(0,40));
   for(const a of (data||[]).map(fromRow))if(a)extra.set(a.id,a);
   if(extra.size>500)for(const k of [...extra.keys()].slice(0,extra.size-500))extra.delete(k);
   publish(liveArticles().filter(a=>!extra.has(a.id)));

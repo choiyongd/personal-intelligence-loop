@@ -5,7 +5,7 @@ import {refreshLive} from '@/lib/live/registry';
 import {notifyNewStories} from '@/lib/push';
 import {cronAuthorized} from '@/lib/cron-auth';
 import {prepareNewsroom} from '@/lib/live/preparation';
-import {admin} from '@/lib/beta-store';
+import {newsroomDb,newsroomStorageHost} from '@/lib/live/storage';
 
 export const dynamic='force-dynamic';
 // Writing several stories with Claude takes minutes; the scheduler calls `write` again until nothing remains.
@@ -21,9 +21,8 @@ async function run(req:NextRequest){
   const step=req.nextUrl.searchParams.get('step');
   try{
     if(step==='status'){
-      const url=process.env.NEXT_PUBLIC_SUPABASE_URL??'';
-      const probe=await admin().from('live_preparations').select('issue_date',{head:true}).limit(1);
-      return NextResponse.json({newsroomDatabase:new URL(url).hostname,
+      const probe=await newsroomDb().from('live_preparations').select('issue_date').limit(1);
+      return NextResponse.json({newsroomDatabase:newsroomStorageHost(),
         reachable:!probe.error,databaseStatus:probe.status,code:probe.error?.code??null,
         aiAuthenticated:liveConfigured(oidc)},{status:probe.error?503:200});
     }
