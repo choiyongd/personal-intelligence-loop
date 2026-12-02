@@ -139,14 +139,29 @@
 .education-writing-space { margin-top: 26px; }
 .education-writing-lines > span { display: block; min-height: 1.8em; border-bottom: 1px solid #bfb5aa; }
 .education-print-only { display: none; }
+.worksheet-controls fieldset { margin-block: 18px; }
+.worksheet-controls legend { margin-bottom: 0; }
+.worksheet-controls .worksheet-activity-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 8px; }
+.worksheet-controls .education-check { display: flex; margin: 0; padding: 8px 0; }
+.worksheet-controls .education-check input { flex: none; }
+.worksheet-controls select { min-width: 0; }
+.worksheet-response { margin-block: 14px; }
+.worksheet-quiz { margin-top: 28px; }
+.worksheet-quiz li { margin-bottom: 14px; }
+.worksheet-quiz li small { display: block; }
+.worksheet-answer-sheet { margin-top: 20px; border-top: 1px solid var(--classroom-rule); }
+.education-paper h4 { margin-block: 20px 8px; }
+.education-paper .worksheet-source-url { overflow-wrap: anywhere; }
 @media print {
   .education-beta { max-width: none; padding: 0; }
   .education-no-print { display: none !important; }
   .education-sample, .education-output { margin: 0; }
   .education-paper { margin: 0; padding: 0; background: white; color: #111; }
   .education-paper h2, .education-paper h3 { break-after: avoid; }
-  .education-print-only { display: block; font-size: 10pt; }
+  .education-print-only { display: block; font-size: 9pt; }
   .education-print-only small { display: block; overflow-wrap: anywhere; }
-  .education-paper .education-reference { display: none; }
+  .worksheet-print-answers { break-before: page; }
+  .worksheet-response, .worksheet-quiz li { break-inside: avoid; }
+  .education-reference::details-content, .worksheet-print-answers::details-content { content-visibility: visible; }
 }
 @media (max-width: 540px) { .education-beta-roles { grid-template-columns: 1fr; } }

@@ -5,11 +5,13 @@ import {dispatchDue} from '@/lib/dispatch';
 import {renewDue} from '@/lib/billing';
 import {cronAuthorized} from '@/lib/cron-auth';
 import {newsroomReadyForDelivery} from '@/lib/live/preparation';
+import {liveAiMode} from '@/lib/live/mode';
 
 export const dynamic='force-dynamic';
 export const maxDuration=300;
 async function run(req:NextRequest){
   if(!cronAuthorized(req))return NextResponse.json({error:'unauthorized'},{status:401});
+  if(liveAiMode()!=='production')return NextResponse.json({status:'scheduled-delivery-disabled'},{status:423});
   if(!deliveryConfigured())return NextResponse.json({error:'delivery-not-configured'},{status:503});
   if(!mailConfigured())return NextResponse.json({status:'awaiting-mail-provider'},{status:202});
   const now=new Date();

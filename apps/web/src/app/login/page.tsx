@@ -5,7 +5,7 @@ import {accountsReady} from '@/lib/account';
 import {Notice} from '@/components/notice';
 import {PublicNav} from '@/components/public-nav';
 import {getL} from '@/lib/locale';
-import {worksheetHref} from '@/lib/worksheet';
+import {worksheetHref,type WorksheetParams} from '@/lib/worksheet';
 
 function AccountForm({message,worksheet}:{message?:string;worksheet?:string}){
   return <>{message==='adult'?<p className="notice" role="alert">성인 교사 또는 보호자임을 확인해 주세요.</p>:<Notice message={message}/>}<form action={signIn}>
@@ -19,15 +19,18 @@ function AccountForm({message,worksheet}:{message?:string;worksheet?:string}){
   </form><p className="auth-fine-print">{worksheet?'교사 또는 보호자 본인의 이메일 주소를 사용해 주세요. 처음 가입하면 이메일 인증을 거칩니다.':'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다. 가입 후 이메일 인증을 거칩니다.'}</p></>;
 }
 
-export default async function Login({searchParams}:{searchParams:Promise<{message?:string;login?:string;next?:string;level?:string;article?:string}>}){
-  const [{message,login,next,level,article},{loc,L}]=await Promise.all([searchParams,getL()]);
+export default async function Login({searchParams}:{searchParams:Promise<WorksheetParams>}){
+  const [params,{loc,L}]=await Promise.all([searchParams,getL()]);
+  const {next,level,article,edition}=params;
+  const message=typeof params.message==='string'?params.message:undefined;
+  const login=typeof params.login==='string'?params.login:undefined;
   if(next==='classroom')return <div className="site-page"><PublicNav active="classroom"/>
     <main id="main" className="login-layout" lang="ko">
       <section className="login-story"><p className="eyebrow">루프 교육용 · 베타</p><h1>교사·보호자 로그인</h1>
         <p className="hero-description">성인 교사와 보호자는 로그인 후 활동지를 만들고 인쇄할 수 있어요.</p>
         <Link className="text-link" href="/classroom#sample">로그인 없이 예시 활동지 보기 →</Link>
       </section>
-      <section className="auth-form" aria-label="교육용 로그인"><AccountForm message={message} worksheet={worksheetHref(level,article)}/></section>
+      <section className="auth-form" aria-label="교육용 로그인"><AccountForm message={message} worksheet={worksheetHref(level,article,edition,params)}/></section>
     </main>
   </div>;
   const loginNotice:Record<string,string>=loc==='en'

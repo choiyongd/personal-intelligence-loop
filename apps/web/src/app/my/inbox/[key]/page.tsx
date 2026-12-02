@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
 import {PublicNav} from '@/components/public-nav';
 import {NewsletterPaper} from '@/components/newsletter-paper';
+import {WorksheetLink} from '@/components/worksheet-link';
 import {ThemePicker} from '@/components/theme-picker';
 import {MarkRead} from '@/components/mark-read';
 import {betaReader,draftSelection} from '@/lib/beta';
@@ -39,6 +40,7 @@ export default async function InboxIssuePage({params,searchParams}:{params:Promi
     {mail&&mailNotice[mail]&&<p className="delivery-notice" role="status">{mailNotice[mail][en?1:0]}</p>}
     <div className="paper-tools"><nav className="issue-nav" aria-label={L('다른 호','Other issues')}>{older?<Link href={`/my/inbox/${older.key}`}>{L('← 이전 호','← Older')}</Link>:<span/>}{newer?<Link href={`/my/inbox/${newer.key}`}>{L('다음 호 →','Newer →')}</Link>:<span/>}</nav><ThemePicker current={selection.theme} loc={loc}/></div>
     <IssuePicks items={picks} selection={selection} loc={loc}/>
+    <div className="paper-tools"><WorksheetLink articleIds={issue.articleIds} loc={loc}/></div>
     <NewsletterPaper selection={selection} stories={editionStories(selection,issue.articleIds)} editorial issuedAt={new Date(issue.at).toISOString()}/>
   </main><footer className="site-footer"><span>loop.</span><span>{L('읽은 만큼 쌓입니다.','What you read adds up.')}</span></footer></div>;
 }

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {PublicNav} from '@/components/public-nav';
 import {NewsletterPaper} from '@/components/newsletter-paper';
+import {WorksheetLink} from '@/components/worksheet-link';
 import {DeliveryPanel} from '@/components/delivery-panel';
 import {AppPanel} from '@/components/app-panel';
 import {vapidPublicKey} from '@/lib/push';
@@ -60,6 +61,7 @@ export default async function My({searchParams}:{searchParams:Promise<{mail?:str
     <InvitePanel referral={referral} canCreate={available&&!reader} origin={origin} loc={loc}/>
     <AppPanel vapidKey={vapidPublicKey()} loc={loc}/>
     {latest?<><div className="paper-tools"><p className="muted">{L('가장 최근 호','Latest issue')} · {new Intl.DateTimeFormat(intlLocale(loc),{timeZone:selection.tz,month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(latest.at))}</p><ThemePicker current={selection.theme} loc={loc}/></div>
+      <div className="paper-tools"><WorksheetLink articleIds={latest.articleIds} loc={loc}/></div>
       <BetaBanner loc={loc} hasLatest={latest.articleIds.some(id=>id.startsWith('n-'))}/><NewsletterPaper selection={selection} stories={editionStories(selection,latest.articleIds)} editorial issuedAt={new Date(latest.at).toISOString()}/></>
     :<div className="paper-tools"><p className="muted">{L('만들기 전에 지면 디자인을 골라 두세요.','Choose a page design before you make it.')}</p><ThemePicker current={selection.theme} loc={loc}/></div>}
     </main><footer className="site-footer"><span>loop.</span><span>{L('선택한 관심사가 새로운 읽기로.','Your interests, turned into new reading.')} · <a href="/privacy">{L('개인정보 처리방침','Privacy policy')}</a></span></footer></div>;

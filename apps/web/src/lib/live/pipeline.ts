@@ -130,8 +130,8 @@ async function claimable(date:string){
   return (data||[]) as StoryRow[];
 }
 
-async function sourcesFor(row:StoryRow):Promise<WriterSource[]>{
-  const {data,error}=await newsroomDb().from('live_items').select('id,feed_id,url,title,summary,published_at').in('id',row.item_ids);
+export async function sourcesFor(itemIds:number[]):Promise<WriterSource[]>{
+  const {data,error}=await newsroomDb().from('live_items').select('id,feed_id,url,title,summary,published_at').in('id',itemIds);
   if(error)throw new Error(error.message);
   return Promise.all((data||[]).map(async item=>{
     const feed=feedById(item.feed_id);
@@ -162,7 +162,7 @@ function spent(row:StoryRow,u:CallUsage|null){
 async function writeOne(row:StoryRow,oidc?:string){
   let usage:CallUsage|null=null;
   try{
-    const sources=await sourcesFor(row);
+    const sources=await sourcesFor(row.item_ids);
     if(!sources.length)throw new Error('no-sources');
     // Headline-only stories are dropped before they cost a writer call; a retry would not add material.
     if(thinMaterial(sources)){
