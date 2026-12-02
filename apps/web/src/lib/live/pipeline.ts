@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {admin,deliveryConfigured} from '../beta-store';
+import {newsroomDb,newsroomStorageConfigured} from './storage';
 import {appOrigin} from '../env';
 import {kstNow} from '../kst';
 import type {Article} from '../articles/types';
@@ -13,7 +13,7 @@ import {parseFeed,toText} from './rss';
 
 // The daily live edition runs in three steps so each request stays well inside a serverless time limit:
 // collect (read every approved feed) -> plan (one editor call picks the day's stories) -> write (a few stories per call).
-export function liveConfigured(oidc?:string){return deliveryConfigured()&&aiConfigured(oidc);}
+export function liveConfigured(oidc?:string){return newsroomStorageConfigured()&&aiConfigured(oidc);}
 const MAX_BYTES=2*1024*1024;
 const FRESH_DAYS=4;
 const dailyStories=()=>Math.min(8,Math.max(1,Math.trunc(Number(process.env.LIVE_DAILY_STORIES)||3)));
@@ -57,7 +57,7 @@ function pageUrl(feed:Feed,raw:string){
 }
 
 async function logRun(step:'collect'|'plan'|'write',started:Date,stats:Record<string,unknown>,error?:string){
-  await admin().from('live_runs').insert({step,started_at:started.toISOString(),finished_at:new Date().toISOString(),stats,error:error||null});
+  await newsroomDb().from('live_runs').insert({step,started_at:started.toISOString(),finished_at:new Date().toISOString(),stats,error:error||null});
 }
 
 export async function collect(now=new Date()){
@@ -74,7 +74,7 @@ export async function collect(now=new Date()){
         return [{feed_id:feed.id,url,title:e.title,summary:e.summary,published_at:e.publishedAt}];
       });
       if(!rows.length)return {feed:feed.id,ok:true,found:entries.length,fresh:0,added:0};
-      const {data,error}=await admin().from('live_items').upsert(rows,{onConflict:'url',ignoreDuplicates:true}).select('id');
+      const {data,error}=await newsroomDb().from('live_items').upsert(rows,{onConflict:'url',ignoreDuplicates:true}).select('id');
       if(error)throw new Error(error.message);
       return {feed:feed.id,ok:true,found:entries.length,fresh:rows.length,added:data?.length||0};
     }catch(e){return {feed:feed.id,ok:false,error:err(e)};}
@@ -92,11 +92,11 @@ function storyId(date:string,itemIds:number[]){
 export async function plan(now=new Date(),oidc?:string){
   const started=new Date();
   const date=kstNow(now).date;
-  const existing=await admin().from('live_articles').select('id',{count:'exact',head:true}).eq('issue_date',date);
+  const existing=await newsroomDb().from('live_articles').select('id',{count:'exact',head:true}).eq('issue_date',date);
   if(existing.error)throw new Error(existing.error.message);
   if((existing.count||0)>0)return {date,skipped:'already-planned',stories:existing.count};
   const since=new Date(now.getTime()-2*864e5).toISOString();
-  const {data,error}=await admin().from('live_items').select('id,feed_id,title,summary,published_at').is('story_id',null).gte('collected_at',since).order('collected_at',{ascending:false}).limit(150);
+  const {data,error}=await newsroomDb().from('live_items').select('id,feed_id,title,summary,published_at').is('story_id',null).gte('collected_at',since).order('collected_at',{ascending:false}).limit(150);
   if(error)throw new Error(error.message);
   const rows0=data||[];
   // Notices and schedules never reach the editor, and no one feed may crowd out the rest.
@@ -109,9 +109,9 @@ export async function plan(now=new Date(),oidc?:string){
     const {stories,usage}=await planStories(items,dailyStories(),date,oidc);
     const rows=stories.map(s=>({id:storyId(date,s.itemIds),issue_date:date,industry:s.industry,topic:s.topic,regions:s.regions,angle:s.angle,item_ids:s.itemIds,type:s.type,status:'planned',model:liveModel()}));
     if(rows.length){
-      const ins=await admin().from('live_articles').upsert(rows,{onConflict:'id',ignoreDuplicates:true});
+      const ins=await newsroomDb().from('live_articles').upsert(rows,{onConflict:'id',ignoreDuplicates:true});
       if(ins.error)throw new Error(ins.error.message);
-      for(const r of rows)await admin().from('live_items').update({story_id:r.id}).in('id',r.item_ids);
+      for(const r of rows)await newsroomDb().from('live_items').update({story_id:r.id}).in('id',r.item_ids);
     }
     const stats={date,items:items.length,stories:rows.length,screened,usage};
     await logRun('plan',started,stats);
@@ -123,7 +123,7 @@ type StoryRow={id:string;issue_date:string;industry:string;topic:string;regions:
 const MAX_ATTEMPTS=2,STALE_MS=10*60_000;
 async function claimable(date:string){
   const stale=new Date(Date.now()-STALE_MS).toISOString();
-  const {data,error}=await admin().from('live_articles').select('id,issue_date,industry,topic,regions,type,angle,item_ids,status,attempts,last_error,input_tokens,output_tokens,cost_usd')
+  const {data,error}=await newsroomDb().from('live_articles').select('id,issue_date,industry,topic,regions,type,angle,item_ids,status,attempts,last_error,input_tokens,output_tokens,cost_usd')
     .gte('issue_date',addDays(date,-1)).lt('attempts',MAX_ATTEMPTS)
     .or(`status.eq.planned,status.eq.failed,and(status.eq.writing,claimed_at.lt.${stale})`).order('created_at').limit(40);
   if(error)throw new Error(error.message);
@@ -131,7 +131,7 @@ async function claimable(date:string){
 }
 
 async function sourcesFor(row:StoryRow):Promise<WriterSource[]>{
-  const {data,error}=await admin().from('live_items').select('id,feed_id,url,title,summary,published_at').in('id',row.item_ids);
+  const {data,error}=await newsroomDb().from('live_items').select('id,feed_id,url,title,summary,published_at').in('id',row.item_ids);
   if(error)throw new Error(error.message);
   return Promise.all((data||[]).map(async item=>{
     const feed=feedById(item.feed_id);
@@ -166,7 +166,7 @@ async function writeOne(row:StoryRow,oidc?:string){
     if(!sources.length)throw new Error('no-sources');
     // Headline-only stories are dropped before they cost a writer call; a retry would not add material.
     if(thinMaterial(sources)){
-      await admin().from('live_articles').update({status:'failed',attempts:5,last_error:'thin-material'}).eq('id',row.id);
+      await newsroomDb().from('live_articles').update({status:'failed',attempts:5,last_error:'thin-material'}).eq('id',row.id);
       return {id:row.id,ok:false as const,error:'thin-material',usage:null};
     }
     const res=await writeStory(row.angle,sources,row.issue_date,oidc);
@@ -174,12 +174,12 @@ async function writeOne(row:StoryRow,oidc?:string){
     const problems=citationProblems(res.article,sources.length);
     if(problems.length)throw new Error(`citations:${problems.slice(0,2).join('|')}`);
     const article=toArticle(row,res.article,sources);
-    const {error}=await admin().from('live_articles').update({article,status:'published',published_at:new Date().toISOString(),last_error:null,model:usage.model,...spent(row,usage)}).eq('id',row.id);
+    const {error}=await newsroomDb().from('live_articles').update({article,status:'published',published_at:new Date().toISOString(),last_error:null,model:usage.model,...spent(row,usage)}).eq('id',row.id);
     if(error)throw new Error(error.message);
     return {id:row.id,ok:true as const,usage};
   }catch(e){
     if(e instanceof LiveCallError)usage=e.usage;
-    await admin().from('live_articles').update({status:'failed',last_error:err(e),...spent(row,usage)}).eq('id',row.id);
+    await newsroomDb().from('live_articles').update({status:'failed',last_error:err(e),...spent(row,usage)}).eq('id',row.id);
     return {id:row.id,ok:false as const,error:err(e),usage};
   }
 }
@@ -192,7 +192,7 @@ export async function write(now=new Date(),batch=Math.min(8,Math.max(1,Math.trun
   for(const row of queue){
     if(mine.length>=batch)break;
     // Compare-and-set on attempts so two overlapping runs never write the same story.
-    const {data}=await admin().from('live_articles').update({status:'writing',attempts:row.attempts+1,claimed_at:new Date().toISOString()}).eq('id',row.id).eq('attempts',row.attempts).select('id');
+    const {data}=await newsroomDb().from('live_articles').update({status:'writing',attempts:row.attempts+1,claimed_at:new Date().toISOString()}).eq('id',row.id).eq('attempts',row.attempts).select('id');
     if(data?.length)mine.push(row);
   }
   const results=await Promise.all(mine.map(row=>writeOne(row,oidc)));

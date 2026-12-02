@@ -6,4 +6,5 @@
 - 운영 Supabase Cron은 매시 10·30·50분에 발송을 점검합니다. `/api/dispatch`는 성공한 편집 결과가 최근 28시간 내에 있고 실제 메일 발송이 설정된 경우, 이메일을 확인하고 정기 호 수신을 켠 독자에게 발송을 시도합니다. 발송 시각은 독자의 시간대와 요일을 따릅니다. 실패한 예약 작업은 다음 점검에 재시도됩니다.
 - 요청에는 자동 발송용 인증이 필요합니다. Vercel의 `NEWSROOM_SCHEDULER_SECRET`과 Supabase Vault의 `loop_newsroom_scheduler`을 같은 값으로 유지하고, `loop_newsroom_origin`에는 운영 앱 주소를 둡니다. 값을 저장소에 넣지 않습니다.
 - 운영 상태는 `live_preparations`(일자·상태·시도·발행 수)와 `live_runs`(출처별 수집 상태·사용량)에서 확인합니다. 발송은 `beta_issues`의 발송 상태와 Resend 배달 이벤트로 확인합니다.
+- 회원 인증과 수집 데이터베이스가 다르면 Vercel의 `NEWSROOM_STORAGE_URL`과 `NEWSROOM_STORAGE_SECRET`을 수집 전용 연결에 사용합니다. 수집 프로젝트에 `supabase/functions/loop-newsroom-storage`를 배포할 때 템플릿의 해시 자리를 연결 비밀값의 SHA-256으로 채웁니다. 이 연결의 접근 범위는 뉴스 테이블 네 개입니다.
 - 실제 메일은 Resend의 검증된 발신 도메인과 `RESEND_API_KEY`, `MAIL_FROM`이 필요합니다. Resend 웹훅을 연결하면 앱에서 배달 상태를 확인할 수 있습니다. 결제의 활성화는 별도로 진행합니다.

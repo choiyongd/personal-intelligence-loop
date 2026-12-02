@@ -1,6 +1,6 @@
 import 'server-only';
 import {randomUUID} from 'node:crypto';
-import {admin} from '../beta-store';
+import {newsroomDb} from './storage';
 import {kstNow} from '../kst';
 import {collect,plan,write} from './pipeline';
 import {refreshLive} from './registry';
@@ -11,7 +11,7 @@ const LEASE_MS=6*60_000;
 export async function prepareNewsroom(now:Date,oidc?:string){
   const date=kstNow(now).date;
   const lease=randomUUID();
-  const table=()=>admin().from('live_preparations');
+  const table=()=>newsroomDb().from('live_preparations');
   const values={lease_token:lease,lease_until:new Date(now.getTime()+LEASE_MS).toISOString(),status:'running',error:null};
   const inserted=await table().upsert({issue_date:date,attempts:1,...values},{onConflict:'issue_date',ignoreDuplicates:true}).select('status').maybeSingle();
   if(inserted.error){
@@ -35,7 +35,7 @@ export async function prepareNewsroom(now:Date,oidc?:string){
     const planned=await plan(now,oidc);
     const first=await write(now,undefined,oidc);
     if(first.remaining)await write(now,undefined,oidc);
-    const result=await admin().from('live_articles').select('id',{count:'exact',head:true})
+    const result=await newsroomDb().from('live_articles').select('id',{count:'exact',head:true})
       .eq('issue_date',date).eq('status','published');
     if(result.error)throw new Error('publication-check-failed');
     const published=result.count??0;
@@ -54,7 +54,7 @@ export async function prepareNewsroom(now:Date,oidc?:string){
 
 export async function newsroomReadyForDelivery(now:Date){
   const since=new Date(now.getTime()-28*60*60_000).toISOString();
-  const {data,error}=await admin().from('live_preparations').select('issue_date')
+  const {data,error}=await newsroomDb().from('live_preparations').select('issue_date')
     .eq('status','ready').gte('finished_at',since).order('finished_at',{ascending:false}).limit(1);
   if(error)throw new Error('newsroom-readiness-unavailable');
   return Boolean(data?.length);
