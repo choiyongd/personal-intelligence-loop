@@ -9,7 +9,7 @@ function sourceHref(value:string){
   return undefined;
 }
 
-export function LessonReading({content}:{content:LessonContent}){
+export function LessonReading({content,printable=false}:{content:LessonContent;printable?:boolean}){
   return <section className="education-paper" aria-label="수업 자료">
     <header className="education-paper-head">
       <span className="education-paper-mark" aria-hidden="true">loop.</span>
@@ -35,6 +35,12 @@ export function LessonReading({content}:{content:LessonContent}){
           return <li key={source.number} value={source.number}>{href?<a href={href} target="_blank" rel="noreferrer">{title}</a>:title}</li>;
         })}</ol></details>
       </div>
+      {printable&&<section className="education-print-only">
+        <h3>근거 출처</h3>
+        <ol>{story.sources.map(source=><li value={source.number} key={source.number}>
+          {source.publisher} · {source.title}{sourceHref(source.url)&&<small>{source.url}</small>}
+        </li>)}</ol>
+      </section>}
       <section className="education-discussion"><h3>사실 확인과 토론</h3>
         <ul>{[...story.questions.comprehension,...story.questions.discussion].map((question,index)=><li key={index}>{question}</li>)}</ul>
       </section>
@@ -48,5 +54,8 @@ export function LessonReading({content}:{content:LessonContent}){
         <h3>내 글 점검</h3><ul>{content.writing.checklist.map(item=><li key={item}>{item}</li>)}</ul>
       </details>
     </section>
+    {printable&&<section className="education-writing-space" aria-label="인쇄용 글쓰기 공간">
+      <h2>내 생각 쓰기</h2><div className="education-writing-lines" aria-hidden="true"><span/><span/><span/><span/><span/></div>
+    </section>}
   </section>;
 }

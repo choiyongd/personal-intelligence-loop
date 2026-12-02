@@ -132,4 +132,21 @@
 .education-progress dl > div { border-top: 1px solid var(--line); padding-block: 8px; }
 .education-progress dt { color: var(--muted); font-size: 13px; }
 .education-progress dd { margin: 3px 0 0; font-size: clamp(16px, 3vw, 24px); font-weight: 700; }
+.education-quick-picks { display: flex; gap: .8rem; flex-wrap: wrap; }
+.education-check { display: flex; align-items: center; gap: 10px; margin-block: 16px; }
+.education-check input, .worksheet-login-check input { width: 18px; min-height: 18px; }
+.education-output { margin-top: 34px; }
+.education-writing-space { margin-top: 26px; }
+.education-writing-lines > span { display: block; min-height: 1.8em; border-bottom: 1px solid #bfb5aa; }
+.education-print-only { display: none; }
+@media print {
+  .education-beta { max-width: none; padding: 0; }
+  .education-no-print { display: none !important; }
+  .education-sample, .education-output { margin: 0; }
+  .education-paper { margin: 0; padding: 0; background: white; color: #111; }
+  .education-paper h2, .education-paper h3 { break-after: avoid; }
+  .education-print-only { display: block; font-size: 10pt; }
+  .education-print-only small { display: block; overflow-wrap: anywhere; }
+  .education-paper .education-reference { display: none; }
+}
 @media (max-width: 540px) { .education-beta-roles { grid-template-columns: 1fr; } }

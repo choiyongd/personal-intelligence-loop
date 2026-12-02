@@ -9,22 +9,25 @@ export default async function Privacy(){
   if(await getLocale()==='en')return <PrivacyEn o={o}/>;
   return <div className="site-page"><PublicNav/><main id="main" className="policy-page">
     <p className="eyebrow">PRIVACY</p><h1>개인정보 처리방침</h1>
-    <p className="muted">{o.name}(이하 ‘loop.’)는 독자의 개인정보를 뉴스레터를 만들고 보내는 데에만 씁니다. 시행일 {o.effective}.</p>
+    <p className="muted">{o.name}(이하 ‘loop.’)는 뉴스레터, 계정 및 교육용 활동지 서비스를 제공하는 데 필요한 정보를 처리합니다. 시행일 {o.effective}.</p>
     {!o.complete&&<p className="delivery-notice" role="status">운영자 이름과 연락처가 아직 설정되지 않았습니다. 정식 운영 전에 채워야 합니다.</p>}
     <h2>1. 처리하는 개인정보와 목적</h2>
     <table className="policy-table"><thead><tr><th scope="col">항목</th><th scope="col">목적</th><th scope="col">보유 기간</th></tr></thead><tbody>
       <tr><td>메일 주소</td><td>수신 확인 메일과 뉴스레터 발송, 수신 거부 처리</td><td>메일 주소 삭제를 누르거나 삭제를 요청할 때까지</td></tr>
+      <tr><td>회원 이메일, 인증 정보, 세션</td><td>계정 확인·로그인, 교사·보호자 활동지 이용</td><td>계정 삭제 또는 보관 의무 종료 시까지. 활동지 제작 이용 확인은 세션 쿠키에 저장</td></tr>
       <tr><td>표시 이름, 관심 분야·주제·지역, 읽는 수준, 받는 시간</td><td>나만의 뉴스레터 편집</td><td>베타 종료 또는 삭제 요청 시까지</td></tr>
       <tr><td>발송 기록(날짜, 보낸 기사 목록, 성공 여부)</td><td>중복 발송 방지와 오류 확인</td><td>독자 정보와 함께 삭제</td></tr>
       <tr><td>초대 코드, 초대해 준 독자(친구 초대 링크로 들어온 경우)</td><td>친구 초대 링크 제공, 초대한 독자에게 함께한 친구 수 표시</td><td>독자 정보와 함께 삭제</td></tr>
       <tr><td>기사 토론에 남긴 답(표시 이름과 함께 공개), 신고 기록</td><td>독자 토론 운영과 부적절한 글 관리</td><td>답을 지우거나 삭제를 요청할 때까지, 독자 정보를 지우면 함께 삭제</td></tr>
     </tbody></table>
-    <p>회원 가입을 받지 않으며, 이름·전화번호·주민등록번호·결제 정보는 받지 않습니다. 메일 주소는 뉴스레터를 보내 달라는 독자의 요청을 이행하기 위해 처리하고, 확인 메일의 버튼을 누른 주소로만 보냅니다. 광고나 제3자 마케팅에 쓰지 않습니다.</p>
+    <p>뉴스레터 체험은 가입 없이 이용할 수 있습니다. 뉴스레터는 수신에 동의하고 이메일을 확인한 독자에게 보냅니다. 연락처를 광고나 제3자 마케팅에 쓰지 않습니다.</p>
+    <h3>교육용 활동지</h3>
+    <p>활동지 제작은 성인 교사·보호자가 본인 계정으로 이용합니다. 학생 가입, 이름 입력, 답안 제출 기능은 제공하지 않습니다. 기사와 읽기 수준을 선택해 출력하며, 완성한 활동지와 학생이 종이에 쓴 글은 서버에 저장하지 않습니다. 과거 학급 이용 기록에 관한 열람이나 삭제는 아래 연락처로 요청할 수 있습니다.</p>
     <h2>2. 브라우저에 저장하는 정보</h2>
     <p>베타 이용 여부, 고른 관심사, 메일함(직접 만든 호와 읽음 표시), 읽은 기사 기록(추천용: 글 번호·주제·날짜, 최근 120편), 플랜은 이 브라우저의 쿠키에 저장됩니다. 읽은 기사 기록은 개인 설정에서 끄거나 지울 수 있습니다. 친구의 초대 링크로 들어오면 누가 초대했는지를 가리키는 초대 코드가 30일 동안 쿠키에 남습니다. 브라우저에서 쿠키를 지우면 함께 사라집니다.</p>
     <h2>3. 처리 위탁과 국외 이전</h2>
     <table className="policy-table"><thead><tr><th scope="col">받는 곳</th><th scope="col">맡기는 일</th><th scope="col">이전되는 항목 · 국가</th></tr></thead><tbody>
-      <tr><td>Supabase Inc.</td><td>독자 정보와 발송 기록 저장</td><td>1번의 모든 항목 · 데이터베이스가 있는 지역</td></tr>
+      <tr><td>Supabase Inc.</td><td>회원 인증, 독자 정보와 발송 기록 저장</td><td>이메일·인증 정보 및 서버에 저장하는 독자 정보 · 데이터베이스가 있는 지역</td></tr>
       <tr><td>Resend (Plus Five Five, Inc.)</td><td>메일 발송</td><td>메일 주소, 메일 본문 · 미국</td></tr>
       <tr><td>Vercel Inc.</td><td>웹사이트 운영</td><td>접속 기록(IP 주소 등) · 미국 등</td></tr>
     </tbody></table>
@@ -48,23 +51,24 @@ function PrivacyEn({o}:{o:Operator}){
   const mail=o.contact.includes('@')?`mailto:${o.contact}`:undefined;
   return <div className="site-page"><PublicNav/><main id="main" className="policy-page" lang="en">
     <p className="eyebrow">PRIVACY</p><h1>Privacy policy</h1>
-    <p className="muted">{o.nameEn} (“loop.”, “we”) uses readers’ personal information only to make and send your newsletter. Effective {o.effective}.</p>
+    <p className="muted">{o.nameEn} (“loop.”, “we”) processes information needed to provide newsletters, accounts, and the worksheet builder. Effective {o.effective}.</p>
     {!o.complete&&<p className="delivery-notice" role="status">The operator name and contact are not set yet. They must be filled in before taking real readers.</p>}
     <h2>1. What we collect and why</h2>
     <table className="policy-table"><thead><tr><th scope="col">Information</th><th scope="col">Purpose</th><th scope="col">How long we keep it</th></tr></thead><tbody>
       <tr><td>Email address</td><td>Confirmation email, newsletter delivery and unsubscribe handling</td><td>Until you press “Delete my email address” or ask us to delete it</td></tr>
+      <tr><td>Account email and authentication data</td><td>Sign-in and access to the adult worksheet builder</td><td>Until account deletion or the end of any required retention period</td></tr>
       <tr><td>Display name; chosen fields, topics and regions; reading level; delivery time and time zone; language</td><td>Building your personal newsletter</td><td>Until the beta ends or you ask us to delete it</td></tr>
       <tr><td>Delivery records (date, stories sent, success or failure)</td><td>Preventing duplicate mail and fixing errors</td><td>Deleted together with your reader record</td></tr>
       <tr><td>Your invite code, and who invited you (if you came from a friend’s invite link)</td><td>Giving you an invite link and showing the inviter how many friends joined</td><td>Deleted together with your reader record</td></tr>
       <tr><td>Feedback you send, and an optional reply address</td><td>Improving the service and replying to you</td><td>Until you ask us to delete it</td></tr>
       <tr><td>Answers you post in article discussions (shown publicly with your display name), and reports you make</td><td>Running reader discussions and handling inappropriate posts</td><td>Until you delete the answer or ask us to; deleted with your reader record</td></tr>
     </tbody></table>
-    <p>We do not ask for an account, phone number, government ID or payment details during the beta. We send mail only to an address that pressed the button in our confirmation email, and we never use it for ads or third-party marketing.</p>
+    <p>You can try the newsletter without an account. We send newsletters to confirmed addresses and do not use those addresses for ads or third-party marketing. The worksheet builder is for adult teachers and caregivers. It accepts only article and reading-level selections, and offers printing. Students do not register or submit work through the worksheet builder.</p>
     <h2>2. What stays in your browser</h2>
     <p>Whether you joined the beta, your chosen interests, your mailbox (editions you made and what you have read), your reading history for recommendations (story number, topic and date, last 120 stories; you can turn it off or erase it in Settings), your plan and your language are stored in cookies in this browser. Clearing your cookies removes them. If you arrive from a friend’s invite link, an invite code pointing to that friend stays in a cookie for 30 days. We use no advertising or cross-site tracking cookies.</p>
     <h2>3. Service providers</h2>
     <table className="policy-table"><thead><tr><th scope="col">Provider</th><th scope="col">What they do for us</th><th scope="col">Information · Location</th></tr></thead><tbody>
-      <tr><td>Supabase Inc.</td><td>Stores reader records and delivery logs</td><td>Everything in section 1 · the region where our database runs</td></tr>
+      <tr><td>Supabase Inc.</td><td>Account authentication and storage of reader records and delivery logs</td><td>Account and server-side reader data · the region where our database runs</td></tr>
       <tr><td>Resend (Plus Five Five, Inc.)</td><td>Sends email</td><td>Email address and message content · United States</td></tr>
       <tr><td>Vercel Inc.</td><td>Hosts the website</td><td>Access logs such as IP address · United States and elsewhere</td></tr>
     </tbody></table>

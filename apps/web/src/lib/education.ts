@@ -1,7 +1,8 @@
 import {z} from 'zod';
 import {topicLabel,type Article} from './articles';
+import {worksheetLevel} from './worksheet';
 
-export const readingLevel=z.enum(['upper_elementary','middle_school','high_school']);
+export const readingLevel=worksheetLevel;
 export type ReadingLevel=z.infer<typeof readingLevel>;
 
 const levels={

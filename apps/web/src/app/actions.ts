@@ -9,30 +9,60 @@ import {newsletterSelectionSchema} from '@/lib/newsletter';
 import {cookies} from 'next/headers';
 import {BETA_COOKIE,DRAFT_COOKIE} from '@/lib/beta';
 import {READER_COOKIE} from '@/lib/beta-store';
+import {worksheetAdultCookie,worksheetCookieOptions,worksheetReturnCookie,worksheetTarget} from '@/lib/worksheet';
 
 const id = z.uuid();
 function value(form:FormData,name:string) {return String(form.get(name)||'');}
+function worksheetLogin(target:string,message?:string){
+  const query=new URLSearchParams(target.split('?')[1]);
+  query.delete('make');
+  query.set('next','classroom');
+  if(message)query.set('message',message);
+  return '/login?'+query.toString();
+}
+export async function confirmWorksheetAdult(form:FormData){
+  const target=worksheetTarget(value(form,'returnTo'));
+  if(!target)redirect('/classroom');
+  if(value(form,'adult')!=='on')redirect(target);
+  const {data:{user}}=await (await supabase()).auth.getUser();
+  if(!user)redirect(worksheetLogin(target));
+  (await cookies()).set(worksheetAdultCookie,user.id,worksheetCookieOptions);
+  redirect(target);
+}
 export async function signIn(form:FormData) {
-  const classroom=value(form,'returnTo')==='/classroom';
-  const loginError=(code:string)=>`/login?message=${code}${classroom?'&next=classroom':''}`;
+  const classroom=worksheetTarget(value(form,'returnTo'));
+  const loginError=(code:string)=>classroom?worksheetLogin(classroom,code):`/login?message=${code}`;
   if(!configured()) redirect(loginError('setup'));
+  if(classroom&&value(form,'adult')!=='on')redirect(loginError('adult'));
   const parsed=z.object({email:z.email(),password:z.string().min(10).max(128)}).safeParse({email:value(form,'email'),password:value(form,'password')});
   if(!parsed.success) redirect(loginError('invalid'));
   const client=await supabase();
-  const {error}=await client.auth.signInWithPassword(parsed.data);
+  const {data,error}=await client.auth.signInWithPassword(parsed.data);
   if(error) redirect(loginError('auth'));
-  redirect(classroom?'/classroom':'/feed');
+  if(classroom&&data.user)(await cookies()).set(worksheetAdultCookie,data.user.id,worksheetCookieOptions);
+  redirect(classroom??'/feed');
 }
 export async function signUp(form:FormData) {
-  const classroom=value(form,'returnTo')==='/classroom';
-  if(!configured()) redirect('/login?message=setup');
+  const classroom=worksheetTarget(value(form,'returnTo'));
+  const loginError=(code:string)=>classroom?worksheetLogin(classroom,code):`/login?message=${code}`;
+  if(!configured()) redirect(loginError('setup'));
+  if(classroom&&value(form,'adult')!=='on')redirect(loginError('adult'));
   const parsed=z.object({email:z.email(),password:z.string().min(10).max(128)}).safeParse({email:value(form,'email'),password:value(form,'password')});
-  if(!parsed.success) redirect('/login?message=invalid');
+  if(!parsed.success) redirect(loginError('invalid'));
   const client=await supabase();
-  const {error}=await client.auth.signUp({...parsed.data,options:{emailRedirectTo:`${appOrigin()}/auth/callback`}});
-  redirect(`/login?message=${error?'auth':'confirm'}${classroom?'&next=classroom':''}`);
+  const {data,error}=await client.auth.signUp({...parsed.data,options:{emailRedirectTo:`${appOrigin()}/auth/callback`}});
+  if(classroom&&!error){
+    const jar=await cookies();
+    if(data.session&&data.user){
+      jar.set(worksheetAdultCookie,data.user.id,worksheetCookieOptions);
+      redirect(classroom);
+    }
+    jar.set(worksheetReturnCookie,classroom,{...worksheetCookieOptions,maxAge:3600});
+  }
+  redirect(loginError(error?'auth':'confirm'));
 }
 export async function signOut() {
+  (await cookies()).delete(worksheetAdultCookie);
   const client=await supabase(); await client.auth.signOut(); redirect('/login');
 }
 export async function createWorkspace(form:FormData) {

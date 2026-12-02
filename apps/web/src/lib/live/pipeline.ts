@@ -13,21 +13,41 @@ import {parseFeed,toText} from './rss';
 
 // The daily live edition runs in three steps so each request stays well inside a serverless time limit:
 // collect (read every approved feed) -> plan (one editor call picks the day's stories) -> write (a few stories per call).
-export function liveConfigured(){return deliveryConfigured()&&aiConfigured();}
+export function liveConfigured(oidc?:string){return deliveryConfigured()&&aiConfigured(oidc);}
 const MAX_BYTES=2*1024*1024;
 const FRESH_DAYS=4;
-const dailyStories=()=>Math.min(20,Math.max(1,Number(process.env.LIVE_DAILY_STORIES)||10));
+const dailyStories=()=>Math.min(8,Math.max(1,Math.trunc(Number(process.env.LIVE_DAILY_STORIES)||3)));
 const err=(e:unknown)=>(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,300);
 function addDays(date:string,n:number){const t=new Date(`${date}T00:00:00Z`);t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}
 
-async function fetchText(url:string,timeoutMs:number){
+async function fetchText(feed:Feed,url:string,timeoutMs:number){
   let origin='';try{origin=appOrigin();}catch{}
-  const res=await fetch(url,{signal:AbortSignal.timeout(timeoutMs),redirect:'follow',cache:'no-store',
-    headers:{'User-Agent':`loop-newsletter/1.0${origin?` (+${origin})`:''}`,Accept:'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8'}});
+  const signal=AbortSignal.timeout(timeoutMs);
+  let res:Response|undefined;
+  for(let hops=0;hops<4;hops++){
+    if(!allowedUrl(feed,url))throw new Error('feed-host-not-approved');
+    res=await fetch(url,{signal,redirect:'manual',cache:'no-store',
+      headers:{'User-Agent':`loop-newsletter/1.0${origin?` (+${origin})`:''}`,Accept:'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8'}});
+    if(![301,302,303,307,308].includes(res.status))break;
+    const location=res.headers.get('location');
+    if(!location)throw new Error('feed-redirect-without-location');
+    await res.body?.cancel();
+    url=new URL(location,url).href;
+  }
+  if(!res)throw new Error('no-feed-response');
   if(!res.ok)throw new Error(`http-${res.status}`);
-  const buf=await res.arrayBuffer();
-  if(buf.byteLength>MAX_BYTES)throw new Error('too-large');
-  return new TextDecoder('utf-8').decode(buf);
+  if(!res.body)throw new Error('empty-feed-response');
+  const reader=res.body.getReader();
+  const decoder=new TextDecoder();
+  let bytes=0,output='';
+  while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    bytes+=value.byteLength;
+    if(bytes>MAX_BYTES){await reader.cancel();throw new Error('too-large');}
+    output+=decoder.decode(value,{stream:true});
+  }
+  return output+decoder.decode();
 }
 // Feeds sometimes still say http:// for pages served over https.
 function pageUrl(feed:Feed,raw:string){
@@ -45,11 +65,12 @@ export async function collect(now=new Date()){
   const cutoff=now.getTime()-FRESH_DAYS*864e5;
   const results=await Promise.all(feeds.map(async feed=>{
     try{
-      const entries=parseFeed(await fetchText(feed.url,15_000));
+      const entries=parseFeed(await fetchText(feed,feed.url,15_000));
       const rows=entries.flatMap(e=>{
         const url=pageUrl(feed,e.url);
         if(!url)return [];
-        if(e.publishedAt&&Date.parse(e.publishedAt)<cutoff)return [];
+        const published=e.publishedAt?Date.parse(e.publishedAt):NaN;
+        if(!Number.isFinite(published)||published<cutoff||published>now.getTime()+10*60_000)return [];
         return [{feed_id:feed.id,url,title:e.title,summary:e.summary,published_at:e.publishedAt}];
       });
       if(!rows.length)return {feed:feed.id,ok:true,found:entries.length,fresh:0,added:0};
@@ -68,7 +89,7 @@ function storyId(date:string,itemIds:number[]){
   return `n-${date.slice(2).replaceAll('-','')}-${BigInt('0x'+h.slice(0,12)).toString(36).slice(0,8)}`;
 }
 
-export async function plan(now=new Date()){
+export async function plan(now=new Date(),oidc?:string){
   const started=new Date();
   const date=kstNow(now).date;
   const existing=await admin().from('live_articles').select('id',{count:'exact',head:true}).eq('issue_date',date);
@@ -85,7 +106,7 @@ export async function plan(now=new Date()){
   const screened={fetched:rows0.length,notices,capped:rows0.length-notices-kept.length};
   if(!items.length){await logRun('plan',started,{date,items:0,stories:0,screened});return {date,items:0,stories:0};}
   try{
-    const {stories,usage}=await planStories(items,dailyStories(),date);
+    const {stories,usage}=await planStories(items,dailyStories(),date,oidc);
     const rows=stories.map(s=>({id:storyId(date,s.itemIds),issue_date:date,industry:s.industry,topic:s.topic,regions:s.regions,angle:s.angle,item_ids:s.itemIds,type:s.type,status:'planned',model:liveModel()}));
     if(rows.length){
       const ins=await admin().from('live_articles').upsert(rows,{onConflict:'id',ignoreDuplicates:true});
@@ -117,7 +138,7 @@ async function sourcesFor(row:StoryRow):Promise<WriterSource[]>{
     let material=item.summary;
     // Public-domain and open-licence releases may be read in full; for the rest only the feed's description is used.
     if(feed?.fullText&&allowedUrl(feed,item.url)){
-      try{const page=toText(await fetchText(item.url,12_000));if(page.length>material.length)material=page.slice(0,7000);}catch{}
+      try{const page=toText(await fetchText(feed,item.url,12_000));if(page.length>material.length)material=page.slice(0,7000);}catch{}
     }
     return {publisher:feed?.publisher||item.feed_id,title:item.title,url:item.url,date:item.published_at,material:material||'(설명 없음, 제목만 있음)'};
   }));
@@ -138,7 +159,7 @@ function spent(row:StoryRow,u:CallUsage|null){
   if(!u)return {};
   return {input_tokens:(row.input_tokens||0)+u.input+u.cacheRead+u.cacheWrite,output_tokens:(row.output_tokens||0)+u.output,cost_usd:Math.round(((Number(row.cost_usd)||0)+(u.usd||0))*1e5)/1e5};
 }
-async function writeOne(row:StoryRow){
+async function writeOne(row:StoryRow,oidc?:string){
   let usage:CallUsage|null=null;
   try{
     const sources=await sourcesFor(row);
@@ -148,7 +169,7 @@ async function writeOne(row:StoryRow){
       await admin().from('live_articles').update({status:'failed',attempts:5,last_error:'thin-material'}).eq('id',row.id);
       return {id:row.id,ok:false as const,error:'thin-material',usage:null};
     }
-    const res=await writeStory(row.angle,sources,row.issue_date);
+    const res=await writeStory(row.angle,sources,row.issue_date,oidc);
     usage=res.usage;
     const problems=citationProblems(res.article,sources.length);
     if(problems.length)throw new Error(`citations:${problems.slice(0,2).join('|')}`);
@@ -163,7 +184,7 @@ async function writeOne(row:StoryRow){
   }
 }
 
-export async function write(now=new Date(),batch=Math.min(6,Math.max(1,Number(process.env.LIVE_WRITE_BATCH)||4))){
+export async function write(now=new Date(),batch=Math.min(8,Math.max(1,Math.trunc(Number(process.env.LIVE_WRITE_BATCH)||4))),oidc?:string){
   const started=new Date();
   const date=kstNow(now).date;
   const queue=await claimable(date);
@@ -174,7 +195,7 @@ export async function write(now=new Date(),batch=Math.min(6,Math.max(1,Number(pr
     const {data}=await admin().from('live_articles').update({status:'writing',attempts:row.attempts+1,claimed_at:new Date().toISOString()}).eq('id',row.id).eq('attempts',row.attempts).select('id');
     if(data?.length)mine.push(row);
   }
-  const results=await Promise.all(mine.map(writeOne));
+  const results=await Promise.all(mine.map(row=>writeOne(row,oidc)));
   const remaining=(await claimable(date)).length;
   const usage=addUsage(results.flatMap(r=>r.usage?[r.usage]:[]));
   const stats={date,written:results.filter(r=>r.ok).length,failed:results.filter(r=>!r.ok).map(r=>`${r.id}:${'error' in r?r.error:''}`),remaining,usage};

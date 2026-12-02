@@ -32,5 +32,5 @@ export const feeds:Feed[]=[
 ];
 export const feedById=(id:string)=>feeds.find(f=>f.id===id);
 export function allowedUrl(feed:Feed,url:string){
-  try{const u=new URL(url);return u.protocol==='https:'&&feed.hosts.includes(u.hostname);}catch{return false;}
+  try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&feed.hosts.includes(u.hostname);}catch{return false;}
 }

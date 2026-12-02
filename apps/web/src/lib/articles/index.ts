@@ -100,7 +100,7 @@ export function pickEdition(s:NewsletterSelection,size:number,seed:number,order:
   const near=wanted.length?rest.filter(a=>a.regions.some(r=>wanted.includes(r))):rest;
   const far=wanted.length?rest.filter(a=>!near.includes(a)):[];
   const step=Math.max(1,size-hot.length);
-  return [...hot,...fresh,...order([...rotate(near,seed*step),...rotate(far,seed*step)]).map(a=>a.id)].slice(0,size);
+  return [...fresh,...hot,...order([...rotate(near,seed*step),...rotate(far,seed*step)]).map(a=>a.id)].slice(0,size);
 }
 // Day number since 2026-01-01 in Korea time; editions on the same day differ by slot.
 export function editionSeed(date:string,slot=0){return Math.round((Date.parse(`${date}T00:00:00Z`)-Date.UTC(2026,0,1))/864e5)*4+slot;}
@@ -133,18 +133,24 @@ export function personalEditorialStories(selection:NewsletterSelection):Newslett
     .slice(0,plans.free.stories)
     .map(article=>articleStory(article,selection.level,selection.lang));
 }
-// World editions always open with the top hot picks, even when they sit outside the chosen fields.
+// World editions include a separate set of curated global picks after the recent matching news.
 export function hotFor(s:NewsletterSelection,ids?:string[]){
   if(s.scope!=='global')return [];
-  // Saved issues store their hot picks first, so read them back from the head of the id list.
   const picks=hotPicksFor(s.lang);
-  const pool=ids?ids.slice(0,HOT_PER_EDITION).map(id=>picks.find(h=>h.id===id)).filter((h):h is typeof picks[number]=>Boolean(h)):picks.slice(0,HOT_PER_EDITION);
+  const pool=ids?ids.filter(id=>!id.startsWith('n-')).slice(0,HOT_PER_EDITION)
+    .map(id=>picks.find(h=>h.id===id)).filter((h):h is typeof picks[number]=>Boolean(h)):picks.slice(0,HOT_PER_EDITION);
   return pool.map(h=>({...h,article:articleById(h.id)!,rank:picks.indexOf(h)+1})).filter(h=>h.article);
 }
 export function editionStories(s:NewsletterSelection,ids?:string[]){
   const hot=hotFor(s,ids);
-  const rest=(ids?ids.map(articleById).filter((a):a is Article=>Boolean(a)):articlesFor(s)).filter(a=>!hot.some(h=>h.id===a.id));
-  return [...hot.map(h=>({...articleStory(h.article,s.level,s.lang),hot:{rank:h.rank,reason:h.reason}})),...rest.map(a=>articleStory(a,s.level,s.lang))];
+  const matches=articlesFor(s);
+  const recent=new Set(matches.filter(article=>article.live).map(article=>article.id));
+  const highlights=new Map(hot.map(h=>[h.id,{rank:h.rank,reason:h.reason}]));
+  const order=ids??[...recent,...highlights.keys(),...matches.filter(a=>!recent.has(a.id)&&!highlights.has(a.id)).map(a=>a.id)];
+  return order.flatMap(id=>{
+    const article=articleById(id);
+    return article?[{...articleStory(article,s.level,s.lang),hot:highlights.get(id)}]:[];
+  });
 }
 export function articleStories(s:NewsletterSelection){return editionStories(s);}
 export function topicLabel(id:string,loc:Locale='ko'){return loc==='en'?topicName(id,'en'):allTopics.find(t=>t[0]===id)?.[1]||id;}
