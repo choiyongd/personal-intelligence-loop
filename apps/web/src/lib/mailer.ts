@@ -1,15 +1,15 @@
 import 'server-only';
 
 // Resend in production; a local Mailpit inbox for development. Anything else refuses to send.
-export type Mail={to:string;subject:string;html:string;text:string;headers?:Record<string,string>};
+export type Mail={to:string;subject:string;html:string;text:string;headers?:Record<string,string>;idempotencyKey?:string};
 export function mailConfigured(){return Boolean((process.env.RESEND_API_KEY&&process.env.MAIL_FROM)||process.env.MAILPIT_URL);}
 // Returns Resend's message id when there is one, so delivery and opens can be matched back from its webhooks.
 export async function sendMail(mail:Mail):Promise<{id:string|null}>{
   if(process.env.RESEND_API_KEY&&process.env.MAIL_FROM){
     const res=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(15000),
-      headers:{authorization:`Bearer ${process.env.RESEND_API_KEY}`,'content-type':'application/json'},
+      headers:{authorization:`Bearer ${process.env.RESEND_API_KEY}`,'content-type':'application/json',...(mail.idempotencyKey?{'Idempotency-Key':mail.idempotencyKey}:{})},
       body:JSON.stringify({from:process.env.MAIL_FROM,to:[mail.to],subject:mail.subject,html:mail.html,text:mail.text,headers:mail.headers})});
-    if(!res.ok)throw new Error(`resend ${res.status}: ${(await res.text()).slice(0,200)}`);
+    if(!res.ok)throw new Error(`resend-http-${res.status}`);
     const body=await res.json().catch(()=>null) as {id?:unknown}|null;
     return {id:typeof body?.id==='string'?body.id:null};
   }

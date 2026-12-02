@@ -9,7 +9,8 @@ export type CallUsage={model:string;input:number;output:number;cacheRead:number;
 type RawUsage={input_tokens?:number|null;output_tokens?:number|null;cache_read_input_tokens?:number|null;cache_creation_input_tokens?:number|null};
 export function callUsage(model:string,u:RawUsage|null|undefined):CallUsage{
   const input=u?.input_tokens||0,output=u?.output_tokens||0,cacheRead=u?.cache_read_input_tokens||0,cacheWrite=u?.cache_creation_input_tokens||0;
-  const p=PRICES[model]??PRICES[model.replace(/-\d{8}$/,'')];
+  const id=model.replace(/^anthropic\//,'').replace(/\./g,'-').replace(/-\d{8}$/,'');
+  const p=PRICES[model]??PRICES[id];
   // Cache reads bill at a tenth of input, cache writes at 1.25x.
   const usd=p?Math.round(((input+cacheWrite*1.25+cacheRead*0.1)*p.input+output*p.output)/1e6*1e5)/1e5:null;
   return {model,input,output,cacheRead,cacheWrite,usd};

@@ -53,7 +53,7 @@ test('the same newsletter works across four layouts and its photo follows the le
   }
 });
 
-test('the education beta lets guests compare reading levels without exposing a class',async()=>{
+test('the education beta offers printable examples and keeps production tools adult-only',async()=>{
   const home=await fetch(`${origin}/classroom`,{redirect:'manual'});
   assert.equal(home.status,200);
   assert.match(await home.text(),/루프 교육용 · 베타/);
@@ -62,15 +62,22 @@ test('the education beta lets guests compare reading levels without exposing a c
     assert.equal(sample.status,200);
     const html=await sample.text();
     assert.match(html,new RegExp(`${label} 읽기 자료`));
-    assert.ok(html.includes(range));
+    assert.ok(html.replace(/<!--[^]*?-->/g,'').includes(range));
     assert.match(html,/근거 출처/);
-    assert.match(html,/연습한 글은 저장되지 않습니다/);
+    assert.match(html,/인쇄 \/ PDF 저장/);
+    assert.match(html,/내 생각 쓰기/);
+    assert.doesNotMatch(html,/id="sample-draft"/);
   }
   const privateClass=await fetch(`${origin}/classroom?class=22222222-2222-4222-8222-222222222222`,{redirect:'manual'});
   assert.equal(privateClass.status,307);
-  assert.equal(privateClass.headers.get('location'),'/login?next=classroom');
-  const login=await fetch(`${origin}/login?next=classroom`);
+  assert.equal(privateClass.headers.get('location'),'/classroom');
+  const make=await fetch(`${origin}/classroom?make=1&level=high_school&article=ai-explainer`,{redirect:'manual'});
+  assert.equal(make.status,307);
+  assert.match(make.headers.get('location'),/^\/login\?next=classroom&level=high_school&article=ai-explainer/);
+  const login=await fetch(`${origin}${make.headers.get('location')}`);
   const loginHtml=await login.text();
-  assert.match(loginHtml,/학급에 로그인/);
-  assert.match(loginHtml,/name="returnTo" value="\/classroom"/);
+  assert.match(loginHtml,/교사·보호자 로그인/);
+  assert.match(loginHtml,/name="adult"/);
+  assert.match(loginHtml,/name="returnTo" value="\/classroom\?make=1/);
+  assert.equal((await fetch(`${origin}/api/v1/education/join`,{method:'POST'})).status,410);
 });

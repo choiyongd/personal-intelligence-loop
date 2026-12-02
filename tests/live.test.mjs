@@ -86,8 +86,9 @@ test('editions lead with live stories from their own date window and keep explai
   articles.setLiveArticles([live('n-261101-aaaa','2026-11-01'),live('n-261030-bbbb','2026-10-30'),live('n-261027-cccc','2026-10-27'),live('n-261101-dddd','2026-11-01',{industry:'health',topic:'medicine'})]);
   const seed=articles.editionSeed('2026-11-01',0);
   const ids=articles.pickEdition(s,15,seed);
-  const hot=articles.hotFor(s,ids).length;
-  assert.deepEqual(ids.slice(hot,hot+2),['n-261101-aaaa','n-261030-bbbb']);
+  assert.deepEqual(ids.slice(0,2),['n-261101-aaaa','n-261030-bbbb']);
+  assert.deepEqual(articles.editionStories(s,ids).slice(0,2).map(story=>story.id),ids.slice(0,2));
+  assert.ok(articles.hotFor(s,ids).length>0);
   assert.ok(!ids.includes('n-261027-cccc'),'older than the daily window');
   assert.ok(!ids.includes('n-261101-dddd'),'outside the chosen fields');
   assert.ok(ids.some(id=>!id.startsWith('n-')),'explainers stay in the edition');

@@ -1,38 +1,44 @@
-import {redirect} from 'next/navigation';
 import Link from 'next/link';
-import {z} from 'zod';
-import {context} from '@/lib/data';
+import {cookies} from 'next/headers';
+import {redirect} from 'next/navigation';
+import {PublicNav} from '@/components/public-nav';
 import {configured} from '@/lib/env';
 import {supabase} from '@/lib/supabase';
-import {allArticles,liveArticles} from '@/lib/articles';
-import {refreshLive} from '@/lib/live/registry';
-import {educationLevels,educationStarterLessons,readingLevel} from '@/lib/education';
-import {Shell} from '@/components/shell';
-import {Classroom} from './classroom';
+import {ensureArticles,refreshLive} from '@/lib/live/registry';
+import {worksheetAdultCookie,worksheetArticle,worksheetHref,worksheetLevel} from '@/lib/worksheet';
+import {confirmWorksheetAdult} from '../actions';
 import {ClassroomBeta} from './classroom-beta';
+import {WorksheetBuilder} from './worksheet-builder';
 import './classroom.css';
 
-export const metadata={title:'루프 교육용 베타',description:'학생 수준에 맞춘 기사로 읽기, 토론, 근거 글쓰기 수업을 준비하세요.'};
+export const metadata={title:'루프 교육용 베타',description:'교사와 보호자가 뉴스 읽기, 토론, 근거 글쓰기 활동지를 만들어 인쇄할 수 있어요.'};
 
-export default async function ClassroomPage({searchParams}:{searchParams:Promise<{class?:string;lesson?:string;sample?:string;level?:string}>}){
+export default async function ClassroomPage({searchParams}:{searchParams:Promise<{class?:string;lesson?:string;make?:string;level?:string;article?:string}>}){
   const params=await searchParams;
-  const level=readingLevel.safeParse(params.level).data??'middle_school';
-  if(params.sample==='1')return <ClassroomBeta level={level}/>;
-  const auth=configured()?await (await supabase()).auth.getUser():null;
-  if(!auth?.data.user){
-    if(params.class||params.lesson)redirect('/login?next=classroom');
-    return <ClassroomBeta level={level}/>;
+  if(params.class||params.lesson)redirect('/classroom');
+  const level=worksheetLevel.safeParse(params.level).data??'middle_school';
+  if(params.make!=='1')return <ClassroomBeta level={level}/>;
+  const articleId=worksheetArticle.safeParse(params.article).data;
+  const next=new URLSearchParams({next:'classroom',level});
+  if(articleId)next.set('article',articleId);
+  if(!configured())redirect('/login?'+next.toString()+'&message=setup');
+  const user=(await (await supabase()).auth.getUser()).data.user;
+  if(!user)redirect('/login?'+next.toString());
+  if((await cookies()).get(worksheetAdultCookie)?.value!==user.id){
+    return <div className="site-page"><PublicNav active="classroom"/>
+      <main id="main" className="education-page education-beta" lang="ko">
+        <h1>교사·보호자 이용 확인</h1>
+        <p>활동지 제작은 교사·보호자용입니다. 완성한 활동지를 인쇄해 학생에게 나눠 주세요.</p>
+        <form action={confirmWorksheetAdult}>
+          <input type="hidden" name="returnTo" value={worksheetHref(level,articleId)}/>
+          <label className="education-check"><input type="checkbox" name="adult" required/> 저는 성인 교사 또는 보호자입니다.</label>
+          <button className="primary">활동지 만들기로 이동</button>
+        </form>
+        <Link className="text-link" href="/classroom#sample">예시 활동지 보기</Link>
+      </main>
+    </div>;
   }
-  const {memberships}=await context();
-  const classId=z.uuid().safeParse(params.class).data;
-  const lessonId=z.uuid().safeParse(params.lesson).data;
-  const owners=memberships.filter(row=>row.role==='owner').map(row=>({id:row.tenant_id,name:row.tenants.name}));
-  if(owners.length)await refreshLive();
-  const articles=owners.length?[...liveArticles(),...allArticles].map(({id,title})=>({id,title})):[];
-  return <Shell active="/classroom"><div className="education-page">
-    <header className="page-heading"><div><p className="eyebrow">루프 교육용 · 베타</p><h1>내 수업</h1></div>
-      <Link className="button secondary small" href="/classroom?sample=1#sample">예시 수업 보기</Link>
-    </header>
-    <Classroom key={`${classId??''}/${lessonId??''}`} classId={classId} lessonId={lessonId} owners={owners} levels={educationLevels} starters={owners.length?educationStarterLessons:[]} articles={articles}/>
-  </div></Shell>;
+  if(articleId?.startsWith('n-'))await ensureArticles([articleId]);
+  else await refreshLive();
+  return <WorksheetBuilder level={level} articleId={articleId} selected={Boolean(articleId)}/>;
 }

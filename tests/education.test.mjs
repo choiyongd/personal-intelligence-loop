@@ -88,5 +88,13 @@ test('classroom publication, invitation rotation, writing submission and feedbac
       assert.equal(await scalar('select review_education_writing($1,$2,$3)',[lesson,reader,'기사 근거를 잘 활용했습니다.']),true);
     });
     await as(reader,async()=>assert.equal(await scalar('select feedback from education_writings where lesson_id=$1',[lesson]),'기사 근거를 잘 활용했습니다.'));
+    await db.exec(await readFile(new URL('20261201000100_retire_classroom_participation.sql',root),'utf8'));
+    await as(teacher,()=>assert.rejects(()=>sql('select id from education_classes'),denied));
+    await as(reader,async()=>{
+      await assert.rejects(()=>sql('select join_education_class($1,$2)',[next.code,'학생']),denied);
+      await assert.rejects(()=>sql('select body from education_writings'),denied);
+      await assert.rejects(()=>sql('select * from save_education_draft($1,$2,$3)',[lesson,classId,'제출 내용']),denied);
+    });
+    assert.equal(await scalar('select count(*)::int from education_writings'),1,'legacy record remains for retention handling');
   }finally{await db.close();}
 });

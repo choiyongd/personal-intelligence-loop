@@ -74,6 +74,8 @@ h1, h2, h3, h4, .hero-description, .step-description { word-break: keep-all; ove
 .closing-note h2 { margin-top: 0; }
 .login-layout { max-width: 1280px; min-height: 75vh; margin: auto; display: grid; grid-template-columns: 1fr 410px; align-items: start; gap: 110px; padding: 85px 50px 100px; }
 .login-story h1 { font-size: clamp(43px, 4.6vw, 64px); line-height: 1.35; margin: 20px 0 28px; letter-spacing: -.055em; }
+.auth-form .worksheet-login-check { display: flex; align-items: center; gap: 8px; }
+.auth-form .worksheet-login-check input { width: 18px; min-height: 18px; padding: 0; flex: none; }
 .login-story>.eyebrow { font-size: 10px; }
 .login-story .hero-description { font-size: 15px; }
 .login-reading-note { border-left: 1px solid #4c4c5a; padding: 0 0 0 23px; margin: 52px 0 25px; }

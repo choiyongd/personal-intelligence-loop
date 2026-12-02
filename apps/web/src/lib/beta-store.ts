@@ -94,7 +94,8 @@ export async function pickArticles(readerId:string,selection:NewsletterSelection
     .sort((a,b)=>b.age-a.age||a.order-b.order).map(x=>x.id);
   // World editions lead with two hot picks, rotated by rank among the least recently sent.
   const hot=selection.scope==='global'?rotate(hotPicksFor(selection.lang).map(h=>h.id)).slice(0,HOT_PER_EDITION):[];
-  return [...hot,...rotate(candidates.filter(id=>!hot.includes(id)))].slice(0,count);
+  const fresh=rotate(candidates.filter(id=>id.startsWith('n-'))).slice(0,Math.ceil(count/2));
+  return [...fresh,...hot,...rotate(candidates.filter(id=>!id.startsWith('n-')&&!hot.includes(id)))].slice(0,count);
 }
 const issueRow=z.object({id:z.uuid(),kind:z.enum(['scheduled','manual']),issue_date:z.string(),title:z.string(),selection:z.unknown(),article_ids:z.array(z.string()),delivery:z.enum(['saved','pending','sent','failed']),attempts:z.number(),created_at:z.string(),sent_at:z.string().nullable()});
 export type Issue=z.infer<typeof issueRow>&{selectionParsed:NewsletterSelection};

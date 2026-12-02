@@ -5,27 +5,29 @@ import {accountsReady} from '@/lib/account';
 import {Notice} from '@/components/notice';
 import {PublicNav} from '@/components/public-nav';
 import {getL} from '@/lib/locale';
+import {worksheetHref} from '@/lib/worksheet';
 
-function AccountForm({message,classroom=false}:{message?:string;classroom?:boolean}){
-  return <><Notice message={message}/><form action={signIn}>
-    {classroom&&<input type="hidden" name="returnTo" value="/classroom"/>}
+function AccountForm({message,worksheet}:{message?:string;worksheet?:string}){
+  return <>{message==='adult'?<p className="notice" role="alert">성인 교사 또는 보호자임을 확인해 주세요.</p>:<Notice message={message}/>}<form action={signIn}>
+    {worksheet&&<input type="hidden" name="returnTo" value={worksheet}/>}
     <label htmlFor="email">이메일</label><input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required maxLength={254}/>
     <label htmlFor="password">비밀번호</label><input id="password" name="password" type="password" placeholder="10자 이상 입력해 주세요" autoComplete="current-password" required minLength={10} maxLength={128}/>
+    {worksheet&&<label className="worksheet-login-check"><input type="checkbox" name="adult" required/> 저는 성인 교사 또는 보호자입니다.</label>}
     <button className="primary">로그인 <span>→</span></button>
     <div className="auth-divider"><span>처음 오셨나요?</span></div>
     <button className="secondary" formAction={signUp}>이메일로 시작하기</button>
-  </form><p className="auth-fine-print">{classroom?'가입했다면 이메일 인증을 마친 뒤 이 화면에서 로그인하세요.':'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다. 가입 후 이메일 인증을 거칩니다.'}</p></>;
+  </form><p className="auth-fine-print">{worksheet?'교사 또는 보호자 본인의 이메일 주소를 사용해 주세요. 처음 가입하면 이메일 인증을 거칩니다.':'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다. 가입 후 이메일 인증을 거칩니다.'}</p></>;
 }
 
-export default async function Login({searchParams}:{searchParams:Promise<{message?:string;login?:string;next?:string}>}){
-  const [{message,login,next},{loc,L}]=await Promise.all([searchParams,getL()]);
+export default async function Login({searchParams}:{searchParams:Promise<{message?:string;login?:string;next?:string;level?:string;article?:string}>}){
+  const [{message,login,next,level,article},{loc,L}]=await Promise.all([searchParams,getL()]);
   if(next==='classroom')return <div className="site-page"><PublicNav active="classroom"/>
     <main id="main" className="login-layout" lang="ko">
-      <section className="login-story"><p className="eyebrow">루프 교육용 · 베타</p><h1>학급에 로그인</h1>
-        <p className="hero-description">교사는 로그인한 뒤 학급을 만들 수 있어요. 학생은 로그인한 뒤 교사에게 받은 초대 코드를 입력하세요.</p>
-        <Link className="text-link" href="/classroom?sample=1#sample">로그인 없이 예시 수업 보기 →</Link>
+      <section className="login-story"><p className="eyebrow">루프 교육용 · 베타</p><h1>교사·보호자 로그인</h1>
+        <p className="hero-description">성인 교사와 보호자는 로그인 후 활동지를 만들고 인쇄할 수 있어요.</p>
+        <Link className="text-link" href="/classroom#sample">로그인 없이 예시 활동지 보기 →</Link>
       </section>
-      <section className="auth-form" aria-label="교육용 로그인"><AccountForm message={message} classroom/></section>
+      <section className="auth-form" aria-label="교육용 로그인"><AccountForm message={message} worksheet={worksheetHref(level,article)}/></section>
     </main>
   </div>;
   const loginNotice:Record<string,string>=loc==='en'
