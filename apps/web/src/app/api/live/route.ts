@@ -6,6 +6,8 @@ import {notifyNewStories} from '@/lib/push';
 import {cronAuthorized} from '@/lib/cron-auth';
 import {prepareNewsroom} from '@/lib/live/preparation';
 import {newsroomDb,newsroomStorageHost} from '@/lib/live/storage';
+import {betaTrialStatus,runBetaTrial} from '@/lib/live/beta-trial';
+import {liveAiMode} from '@/lib/live/mode';
 
 export const dynamic='force-dynamic';
 // Writing several stories with Claude takes minutes; the scheduler calls `write` again until nothing remains.
@@ -17,17 +19,27 @@ async function run(req:NextRequest){
   if(!cronAuthorized(req))return NextResponse.json({error:'unauthorized'},{status:401});
   const oidc=req.headers.get('x-vercel-oidc-token')??undefined;
   const now=new Date();
-  if(!liveConfigured(oidc))return NextResponse.json({error:'live-not-configured'},{status:503});
   const step=req.nextUrl.searchParams.get('step');
+  const mode=liveAiMode();
   try{
     if(step==='status'){
       const probe=await newsroomDb().from('live_preparations').select('issue_date').limit(1);
       return NextResponse.json({newsroomDatabase:newsroomStorageHost(),
         reachable:!probe.error,databaseStatus:probe.status,code:probe.error?.code??null,
-        aiAuthenticated:liveConfigured(oidc)},{status:probe.error?503:200});
+        credentialsPresent:liveConfigured(oidc),mode},{status:probe.error?503:200});
     }
-    if(step==='prepare')return NextResponse.json(await prepareNewsroom(now,oidc));
+    if(step==='beta-status')return NextResponse.json(await betaTrialStatus());
     if(step==='collect')return NextResponse.json(await collect(now));
+    if(step==='beta'){
+      if(req.method!=='POST')return NextResponse.json({error:'post-required'},{status:405});
+      if(mode!=='beta-once')return NextResponse.json({error:'beta-trial-disabled'},{status:423});
+      if(!liveConfigured(oidc))return NextResponse.json({error:'live-not-configured'},{status:503});
+      const result=await runBetaTrial(now,oidc);
+      return NextResponse.json(result,{status:result.status==='failed'?502:200});
+    }
+    if(mode!=='production')return NextResponse.json({error:'scheduled-ai-disabled',mode},{status:423});
+    if(!liveConfigured(oidc))return NextResponse.json({error:'live-not-configured'},{status:503});
+    if(step==='prepare')return NextResponse.json(await prepareNewsroom(now,oidc));
     if(step==='plan')return NextResponse.json(await plan(now,oidc));
     if(step==='write'){const out=await write(now,undefined,oidc);await refreshLive(true);return NextResponse.json(out);}
     // After the day's stories are written: one push notice per subscribed browser (needs the VAPID keys).

@@ -80,4 +80,8 @@ test('the education beta offers printable examples and keeps production tools ad
   assert.match(loginHtml,/name="adult"/);
   assert.match(loginHtml,/name="returnTo" value="\/classroom\?make=1/);
   assert.equal((await fetch(`${origin}/api/v1/education/join`,{method:'POST'})).status,410);
+  const quiz=await (await fetch(`${origin}/classroom?sample=1&generate=1&activity=quiz`)).text();
+  assert.match(quiz,/aria-label="시사 상식 퀴즈"/);
+  assert.doesNotMatch(quiz,/aria-label="글쓰기 과제"/);
+  assert.equal((await fetch(`${origin}/api/live?step=beta`,{method:'POST'})).status,401);
 });

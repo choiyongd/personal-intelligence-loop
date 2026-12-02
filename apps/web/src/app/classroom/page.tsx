@@ -5,7 +5,7 @@ import {PublicNav} from '@/components/public-nav';
 import {configured} from '@/lib/env';
 import {supabase} from '@/lib/supabase';
 import {ensureArticles,refreshLive} from '@/lib/live/registry';
-import {worksheetAdultCookie,worksheetArticle,worksheetHref,worksheetLevel} from '@/lib/worksheet';
+import {worksheetAdultCookie,worksheetHref,worksheetLevel,worksheetSettings,type WorksheetParams} from '@/lib/worksheet';
 import {confirmWorksheetAdult} from '../actions';
 import {ClassroomBeta} from './classroom-beta';
 import {WorksheetBuilder} from './worksheet-builder';
@@ -13,14 +13,15 @@ import './classroom.css';
 
 export const metadata={title:'루프 교육용 베타',description:'교사와 보호자가 뉴스 읽기, 토론, 근거 글쓰기 활동지를 만들어 인쇄할 수 있어요.'};
 
-export default async function ClassroomPage({searchParams}:{searchParams:Promise<{class?:string;lesson?:string;make?:string;level?:string;article?:string}>}){
+export default async function ClassroomPage({searchParams}:{searchParams:Promise<WorksheetParams>}){
   const params=await searchParams;
   if(params.class||params.lesson)redirect('/classroom');
   const level=worksheetLevel.safeParse(params.level).data??'middle_school';
-  if(params.make!=='1')return <ClassroomBeta level={level}/>;
-  const articleId=worksheetArticle.safeParse(params.article).data;
-  const next=new URLSearchParams({next:'classroom',level});
-  if(articleId)next.set('article',articleId);
+  const settings=worksheetSettings(params);
+  if(params.make!=='1')return <ClassroomBeta level={level} settings={settings} params={params}/>;
+  const target=worksheetHref(level,settings.articles,settings.edition,params);
+  const next=new URLSearchParams({next:'classroom'});
+  for(const [name,value] of new URLSearchParams(target.split('?')[1]))if(name!=='make')next.append(name,value);
   if(!configured())redirect('/login?'+next.toString()+'&message=setup');
   const user=(await (await supabase()).auth.getUser()).data.user;
   if(!user)redirect('/login?'+next.toString());
@@ -30,7 +31,7 @@ export default async function ClassroomPage({searchParams}:{searchParams:Promise
         <h1>교사·보호자 이용 확인</h1>
         <p>활동지 제작은 교사·보호자용입니다. 완성한 활동지를 인쇄해 학생에게 나눠 주세요.</p>
         <form action={confirmWorksheetAdult}>
-          <input type="hidden" name="returnTo" value={worksheetHref(level,articleId)}/>
+          <input type="hidden" name="returnTo" value={target}/>
           <label className="education-check"><input type="checkbox" name="adult" required/> 저는 성인 교사 또는 보호자입니다.</label>
           <button className="primary">활동지 만들기로 이동</button>
         </form>
@@ -38,7 +39,8 @@ export default async function ClassroomPage({searchParams}:{searchParams:Promise
       </main>
     </div>;
   }
-  if(articleId?.startsWith('n-'))await ensureArticles([articleId]);
+  const requested=[...new Set([...settings.edition,...settings.articles])];
+  if(requested.length)await ensureArticles(requested);
   else await refreshLive();
-  return <WorksheetBuilder level={level} articleId={articleId} selected={Boolean(articleId)}/>;
+  return <WorksheetBuilder level={level} settings={settings}/>;
 }

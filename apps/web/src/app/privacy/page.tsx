@@ -22,7 +22,7 @@ export default async function Privacy(){
     </tbody></table>
     <p>뉴스레터 체험은 가입 없이 이용할 수 있습니다. 뉴스레터는 수신에 동의하고 이메일을 확인한 독자에게 보냅니다. 연락처를 광고나 제3자 마케팅에 쓰지 않습니다.</p>
     <h3>교육용 활동지</h3>
-    <p>활동지 제작은 성인 교사·보호자가 본인 계정으로 이용합니다. 학생 가입, 이름 입력, 답안 제출 기능은 제공하지 않습니다. 기사와 읽기 수준을 선택해 출력하며, 완성한 활동지와 학생이 종이에 쓴 글은 서버에 저장하지 않습니다. 과거 학급 이용 기록에 관한 열람이나 삭제는 아래 연락처로 요청할 수 있습니다.</p>
+    <p>활동지 제작은 성인 교사·보호자가 본인 계정으로 이용합니다. 학생 가입, 이름 입력, 답안 제출 기능은 제공하지 않습니다. 기사, 읽기 수준, 활동 종류와 글쓰기 주제를 선택해 출력하며, 완성한 활동지와 학생이 종이에 쓴 글은 서버에 저장하지 않습니다. 과거 학급 이용 기록에 관한 열람이나 삭제는 아래 연락처로 요청할 수 있습니다.</p>
     <h2>2. 브라우저에 저장하는 정보</h2>
     <p>베타 이용 여부, 고른 관심사, 메일함(직접 만든 호와 읽음 표시), 읽은 기사 기록(추천용: 글 번호·주제·날짜, 최근 120편), 플랜은 이 브라우저의 쿠키에 저장됩니다. 읽은 기사 기록은 개인 설정에서 끄거나 지울 수 있습니다. 친구의 초대 링크로 들어오면 누가 초대했는지를 가리키는 초대 코드가 30일 동안 쿠키에 남습니다. 브라우저에서 쿠키를 지우면 함께 사라집니다.</p>
     <h2>3. 처리 위탁과 국외 이전</h2>
@@ -63,7 +63,7 @@ function PrivacyEn({o}:{o:Operator}){
       <tr><td>Feedback you send, and an optional reply address</td><td>Improving the service and replying to you</td><td>Until you ask us to delete it</td></tr>
       <tr><td>Answers you post in article discussions (shown publicly with your display name), and reports you make</td><td>Running reader discussions and handling inappropriate posts</td><td>Until you delete the answer or ask us to; deleted with your reader record</td></tr>
     </tbody></table>
-    <p>You can try the newsletter without an account. We send newsletters to confirmed addresses and do not use those addresses for ads or third-party marketing. The worksheet builder is for adult teachers and caregivers. It accepts only article and reading-level selections, and offers printing. Students do not register or submit work through the worksheet builder.</p>
+    <p>You can try the newsletter without an account. We send newsletters to confirmed addresses and do not use those addresses for ads or third-party marketing. The worksheet builder is for adult teachers and caregivers. It accepts article, reading level and activity selections for printing. Students do not register or submit work through the worksheet builder.</p>
     <h2>2. What stays in your browser</h2>
     <p>Whether you joined the beta, your chosen interests, your mailbox (editions you made and what you have read), your reading history for recommendations (story number, topic and date, last 120 stories; you can turn it off or erase it in Settings), your plan and your language are stored in cookies in this browser. Clearing your cookies removes them. If you arrive from a friend’s invite link, an invite code pointing to that friend stays in a cookie for 30 days. We use no advertising or cross-site tracking cookies.</p>
     <h2>3. Service providers</h2>

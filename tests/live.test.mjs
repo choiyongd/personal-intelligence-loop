@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import ts from 'typescript';
+import {PGlite} from '@electric-sql/pglite';
 
 // Load the app's TS modules in memory (relative imports only), so the tests use the real implementation.
 const lib=resolve(dirname(fileURLToPath(import.meta.url)),'../apps/web/src/lib');
@@ -29,6 +30,45 @@ const articles=load(`${lib}/articles/index.ts`);
 const {defaultSelection}=load(`${lib}/newsletter.ts`);
 const {newsletterPhoto}=load(`${lib}/newsletter-design.ts`);
 const {renderIssueEmail}=load(`${lib}/issue-email.ts`);
+const worksheet=load(`${lib}/worksheet.ts`);
+const {buildWorksheetActivities}=load(`${lib}/worksheet-activities.ts`);
+
+test('worksheets retain issue and activity choices and cite verified quiz answers',()=>{
+  const ai=articles.articleById('ai-explainer');
+  const space=articles.articleById('space-explainer');
+  const path=worksheet.worksheetHref('middle_school',[ai.id,space.id],[ai.id,space.id],{
+    generate:'1',focus:space.id+':0',genre:'proposal',activity:['quiz','writing'],answers:'1',
+  });
+  assert.equal(worksheet.worksheetTarget(path),path);
+  assert.equal(worksheet.worksheetTarget('https://example.invalid'+path),null);
+  const activities=buildWorksheetActivities([ai,space],'middle_school','proposal',space.id+':0');
+  assert.equal(activities.writing.focus.articleId,space.id);
+  assert.ok(activities.writing.outline.some(line=>line.includes('제안')));
+  for(const story of activities.stories){
+    assert.ok(story.summary&&story.reflections.length&&story.quiz.length);
+    for(const quiz of story.quiz)assert.ok(quiz.answer&&story.sources.some(source=>source.url===quiz.source.url));
+  }
+});
+
+test('the production migration prevents a second paid beta invocation and stops Loop schedules',async()=>{
+  const postgres=new PGlite();
+  try{
+    await postgres.exec(`create table public.live_runs(step text check(step in ('collect','plan','write')));
+      create schema cron;
+      create table cron.job(jobid bigint,active boolean,jobname text);
+      insert into cron.job values(1,true,'loop-newsroom-daily'),(2,true,'loop-newsroom-retry'),(3,true,'loop-newsletter-dispatch'),(4,true,'another-job');
+      create function cron.alter_job(job_id bigint, active boolean) returns void language sql as
+        $$ update cron.job set active=$2 where jobid=$1 $$;`);
+    const migration=new URL('../supabase/migrations/20261201000500_newsroom_beta_single_call.sql',import.meta.url);
+    await postgres.exec(readFileSync(migration,'utf8'));
+    const states=await postgres.query('select active from cron.job order by jobid');
+    assert.deepEqual(states.rows.map(row=>row.active),[false,false,false,true]);
+    const claim="insert into public.live_runs(step) values ('beta_claim')";
+    await postgres.exec(claim);
+    await assert.rejects(()=>postgres.exec(claim),error=>error.code==='23505');
+    await postgres.exec("insert into public.live_runs(step) values ('beta_result')");
+  }finally{await postgres.close();}
+});
 
 test('the email follows the chosen edition design and credits a photo for the lead article',()=>{
   const ai=articles.articleById('ai-explainer');
