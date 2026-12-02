@@ -14,7 +14,10 @@ export async function prepareNewsroom(now:Date,oidc?:string){
   const table=()=>admin().from('live_preparations');
   const values={lease_token:lease,lease_until:new Date(now.getTime()+LEASE_MS).toISOString(),status:'running',error:null};
   const inserted=await table().upsert({issue_date:date,attempts:1,...values},{onConflict:'issue_date',ignoreDuplicates:true}).select('status').maybeSingle();
-  if(inserted.error)throw new Error('newsroom-lease-unavailable');
+  if(inserted.error){
+    console.error('newsroom_lease_failed',inserted.status,inserted.error.code);
+    throw new Error('newsroom-lease-unavailable');
+  }
   if(!inserted.data){
     const {data:current,error}=await table().select('status,attempts,lease_until,published').eq('issue_date',date).single();
     if(error)throw new Error('newsroom-lease-unavailable');
