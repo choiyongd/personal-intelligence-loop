@@ -1,6 +1,7 @@
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {X509Certificate} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 
@@ -23,8 +24,13 @@ try {
   scratch=await mkdtemp(join(tmpdir(),'loop-db-run-'));
   execFileSync('npm',['install','--prefix',scratch,'--no-save','--no-package-lock','--ignore-scripts','pg@8.16.3'],{stdio:'ignore',timeout:60_000});
   const {Client}=createRequire(join(scratch,'package.json'))('pg');
+  phase='load-official-supabase-ca';
+  const caResponse=await fetch('https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt',{redirect:'error',signal:AbortSignal.timeout(15_000)});
+  if(!caResponse.ok)abort('ca_download_failed');
+  const ca=await caResponse.text();
+  if(!new X509Certificate(ca).ca)abort('invalid_ca');
   phase='connect-and-verify-existing-schema';
-  session=new Client({connectionString:connection.href,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:10_000});
+  session=new Client({connectionString:connection.href,ssl:{rejectUnauthorized:true,ca},connectionTimeoutMillis:10_000});
   await session.connect();
   const probe=await session.query("select to_regclass('public.memberships') is not null and to_regclass('public.beta_readers') is not null and to_regclass('auth.users') is not null and to_regnamespace('private') is not null as ok");
   if(!probe.rows[0].ok)abort('member_schema_missing');
