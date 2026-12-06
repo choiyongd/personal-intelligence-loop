@@ -16,8 +16,8 @@ function WritingLines({count=3}:{count?:number}){
   return <div className="education-writing-lines" aria-hidden="true">{Array.from({length:count},(_,index)=><span key={index}/>)}</div>;
 }
 
-export function LessonReading({articles,level,activities,genre,focus,includeAnswers=false,fromEdition=false}:{
-  articles:Article[];level:ReadingLevel;activities:WorksheetActivity[];genre:WorksheetGenre;focus?:string;includeAnswers?:boolean;fromEdition?:boolean;
+export function LessonReading({articles,level,activities,genre,focus,includeAnswers=false,fromEdition=false,teacherCopy=false}:{
+  articles:Article[];level:ReadingLevel;activities:WorksheetActivity[];genre:WorksheetGenre;focus?:string;includeAnswers?:boolean;fromEdition?:boolean;teacherCopy?:boolean;
 }){
   const lesson=buildLesson(articles,level,{title:articles[0].title,article_ids:articles.map(a=>a.id)});
   const material=buildWorksheetActivities(articles,level,genre,focus);
@@ -31,7 +31,8 @@ export function LessonReading({articles,level,activities,genre,focus,includeAnsw
       <span className="education-paper-mark" aria-hidden="true">loop.</span>
       <span>{lesson.reading_label} 읽기 자료</span>
     </header>
-    <h2>{fromEdition?'뉴스레터 학습 활동지':'뉴스 학습 활동지'}</h2>
+    <h2>{teacherCopy?'교사용 진행 자료':fromEdition?'뉴스레터 학습 활동지':'뉴스 학습 활동지'}</h2>
+    {teacherCopy&&<section aria-label="수업 진행 순서"><h3>수업 진행 순서</h3><ol><li>기사의 기준일과 핵심 사실을 함께 확인합니다.</li><li>학생마다 답이 달라질 수 있는 질문을 하나 골라 근거를 찾게 합니다.</li><li>선택한 활동을 마친 뒤 같은 사실을 다르게 해석한 답을 비교합니다.</li></ol></section>}
     {material.stories.map((story,index)=><article key={story.id}>
       <header className="education-reading-head">
         <h3>{story.title}</h3>
@@ -45,7 +46,7 @@ export function LessonReading({articles,level,activities,genre,focus,includeAnsw
         <h4>핵심 질문</h4><ol>{story.questions.map(topic=><li key={topic.id}>{topic.question}</li>)}</ol>
       </section>}
       {has('reflection')&&<section aria-label="내 생각 기록"><h4>내 생각 기록</h4>
-        {story.reflections.map(prompt=><div className="worksheet-response" key={prompt}><p>{prompt}</p><WritingLines count={2}/></div>)}
+        {story.reflections.map(prompt=><div className="worksheet-response" key={prompt}><p>{prompt}</p>{!teacherCopy&&<WritingLines count={2}/>}</div>)}
       </section>}
       {story.sources.length>0&&<details className="education-reference" open>
         <summary>근거 출처 {story.sources.length}개</summary><ol>{story.sources.map(source=>{
@@ -65,11 +66,11 @@ export function LessonReading({articles,level,activities,genre,focus,includeAnsw
       <ol>{material.writing.outline.map(check=><li key={check}>{check}</li>)}</ol>
       <p>첫 문장 예시 · {material.writing.start}</p>
       <h4>내 글 점검</h4><ul>{material.writing.checklist.map(check=><li key={check}>{check}</li>)}</ul>
-      <div className="education-writing-space" aria-label="인쇄용 글쓰기 공간"><h4>내 생각 쓰기</h4><WritingLines count={lines}/></div>
+      {!teacherCopy&&<div className="education-writing-space" aria-label="인쇄용 글쓰기 공간"><h4>내 생각 쓰기</h4><WritingLines count={lines}/></div>}
     </section>}
     {has('quiz')&&<section className="worksheet-quiz" aria-label="시사 상식 퀴즈"><h3>시사 상식 퀴즈</h3>
       {quizzes.length?<ol>{quizzes.map((quiz,index)=><li key={quiz.articleId+index}>
-        {articles.length>1&&<small>{quiz.story}</small>}{quiz.question}<WritingLines count={1}/>
+        {articles.length>1&&<small>{quiz.story}</small>}{quiz.question}{!teacherCopy&&<WritingLines count={1}/>}
       </li>)}</ol>:<p>출처로 정답을 확인할 수 있는 문제가 없습니다.</p>}
       {quizzes.length>0&&<details className={includeAnswers?'worksheet-answer-sheet worksheet-print-answers':'worksheet-answer-sheet education-no-print'} open={includeAnswers}>
         <summary>교사용 퀴즈 정답과 근거</summary>

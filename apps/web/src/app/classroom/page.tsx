@@ -4,6 +4,7 @@ import {redirect} from 'next/navigation';
 import {PublicNav} from '@/components/public-nav';
 import {configured} from '@/lib/env';
 import {supabase} from '@/lib/supabase';
+import {requireMemberConsent} from '@/lib/member-consent';
 import {ensureArticles,refreshLive} from '@/lib/live/registry';
 import {worksheetAdultCookie,worksheetHref,worksheetLevel,worksheetSettings,type WorksheetParams} from '@/lib/worksheet';
 import {confirmWorksheetAdult} from '../actions';
@@ -23,8 +24,10 @@ export default async function ClassroomPage({searchParams}:{searchParams:Promise
   const next=new URLSearchParams({next:'classroom'});
   for(const [name,value] of new URLSearchParams(target.split('?')[1]))if(name!=='make')next.append(name,value);
   if(!configured())redirect('/login?'+next.toString()+'&message=setup');
-  const user=(await (await supabase()).auth.getUser()).data.user;
-  if(!user)redirect('/login?'+next.toString());
+  const client=await supabase();
+  const user=(await client.auth.getUser()).data.user;
+  if(!user?.email_confirmed_at)redirect('/login?'+next.toString());
+  await requireMemberConsent(client,target);
   if((await cookies()).get(worksheetAdultCookie)?.value!==user.id){
     return <div className="site-page"><PublicNav active="classroom"/>
       <main id="main" className="education-page education-beta" lang="ko">
@@ -42,5 +45,5 @@ export default async function ClassroomPage({searchParams}:{searchParams:Promise
   const requested=[...new Set([...settings.edition,...settings.articles])];
   if(requested.length)await ensureArticles(requested);
   else await refreshLive();
-  return <WorksheetBuilder level={level} settings={settings}/>;
+  return <WorksheetBuilder level={level} settings={settings} member={user.id} reused={params.reuse==='1'}/>;
 }

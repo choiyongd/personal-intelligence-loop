@@ -59,8 +59,19 @@ export async function stopEmail(){
 export async function forgetEmail(){
   if(!mailReady())redirect('/my#delivery');
   const reader=await currentReader();
-  if(reader)await admin().from('beta_readers').update({email:null,email_confirmed_at:null,delivery_enabled:false,confirm_token_hash:null,confirm_sent_at:null,updated_at:new Date().toISOString()}).eq('id',reader.id);
+  if(reader){
+    const {error}=await admin().rpc('set_reader_measurement',{p_reader:reader.id,p_enabled:false});
+    if(error)redirect('/my?mail=error#delivery');
+    await admin().from('beta_readers').update({email:null,email_confirmed_at:null,delivery_enabled:false,usage_measurement:false,delivery_consent_version:null,delivery_consented_at:null,confirm_token_hash:null,confirm_sent_at:null,updated_at:new Date().toISOString()}).eq('id',reader.id);
+  }
   redirect('/my?mail=forgotten#delivery');
+}
+export async function updateReaderMeasurement(form:FormData){
+  const reader=await currentReader();
+  if(!reader?.email_confirmed_at)redirect('/my#delivery');
+  const enabled=form.get('measurement')==='on';
+  const {error}=await admin().rpc('set_reader_measurement',{p_reader:reader.id,p_enabled:enabled});
+  redirect(`/my?mail=${error?'error':'measurement-saved'}#delivery`);
 }
 export async function resumeEmail(){
   await requireBeta();

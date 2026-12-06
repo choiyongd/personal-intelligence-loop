@@ -35,7 +35,7 @@ export async function requestMail(name:string,selection:NewsletterSelection,plan
   // One confirmation mail per minute per reader keeps the form from being used to flood an inbox.
   if(reader.confirm_sent_at&&Date.now()-new Date(reader.confirm_sent_at).getTime()<60_000)return reader.email===parsed.data?'check':'wait';
   const token=newToken();
-  const {error}=await admin().from('beta_readers').update({email:parsed.data,email_confirmed_at:null,delivery_enabled:false,confirm_token_hash:hash(token),confirm_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',reader.id);
+  const {error}=await admin().from('beta_readers').update({email:parsed.data,email_confirmed_at:null,delivery_enabled:false,usage_measurement:false,delivery_consent_version:null,delivery_consented_at:null,confirm_token_hash:hash(token),confirm_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',reader.id);
   if(error)return 'error';
   const promise=selection.lang==='en'
     ?(plan==='subscriber'?`new issues (${scheduleLabel(selection)}) and every edition you make yourself`:'every edition you make yourself')

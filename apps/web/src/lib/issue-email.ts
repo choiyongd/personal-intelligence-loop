@@ -4,6 +4,7 @@ import {lx,type Locale} from './i18n';
 import {fill,josa,lensFor,shortTitle} from './discussion';
 import {operatorLine,operator} from './operator';
 import {newsletterPalettes,newsletterPhoto} from './newsletter-design';
+import {timelinesForArticle,timelineView} from './issue-timelines';
 
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const font="font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif;";
@@ -25,6 +26,11 @@ export function renderIssueEmail({selection,articles:raw,hotIds=[],origin,dateLa
   const widen=[...byField.map(a=>fill(lensFor(a.industry,loc).world,short(a.title))),byField[0]?lensFor(byField[0].industry,loc).personal:''].filter(Boolean);
   const talks=byField.map((a,i)=>{const m=lensFor(a.industry,loc).motions[i%2];return {t:short(a.title),motion:m[0],pro:m[1],con:m[2]};});
   const label=(t:string)=>`<div style="${font}font-size:12px;font-weight:700;color:${accent};margin:16px 0 6px">${t}</div>`;
+  const issues=[...new Map(articles.flatMap(timelinesForArticle).map(issue=>[issue.id,issue])).values()]
+    .map(issue=>timelineView(issue,loc)).filter(issue=>issue.updates.length>1);
+  const followUps=issues.map(issue=>({title:issue.title,latest:issue.updates.at(-1)!,url:`${origin}/updates/${issue.id}`}));
+  const followUpTitle=L('같은 이슈의 후속 변화','What changed in this issue');
+  const followHtml=followUps.length?`${label(followUpTitle)}<ul style="padding-left:18px;font-size:14px">${followUps.map(item=>`<li><a href="${esc(item.url)}" style="color:${accent}">${esc(item.title)}</a> · ${esc(item.latest.date)} · ${esc(item.latest.title)}</li>`).join('')}</ul>`:'';
   const words=selection.terms==='off'?[]:articles.flatMap(a=>a.glossary.slice(0,2)).filter((g,i,l)=>l.findIndex(x=>x.term===g.term)===i).slice(0,Math.min(6,wordsPerLevel[selection.level]));
   const wordsHtml=words.length?`${label(L('이번 호의 낱말','Words in this issue'))}${words.map(w=>`<div style="font-size:14px;line-height:1.6;margin:0 0 6px"><b>${esc(w.term)}</b> <span style="color:${muted}">${esc(w.meaning)}</span></div>`).join('')}`:'';
   const widenHtml=widen.length?`${label(L('생각 넓히기','Think wider'))}<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${widen.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:'';
@@ -56,13 +62,14 @@ ${excerpt&&excerpt!==lead.dek?`<p style="margin:0 0 12px;${headlineFont}font-siz
 ${rest.length?`<tr><td style="padding:12px 22px 14px"><h2 style="margin:0 0 8px;${headlineFont}font-size:18px;color:${ink}">${L('함께 읽을 이야기','More to read')}</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rest.map(storyRow).join('')}</table></td></tr>`:''}
 ${sourceLinks.length?`<tr><td style="padding:10px 22px 14px"><div style="border-top:1px solid ${rule};padding-top:12px;color:${ink}"><strong style="font-size:13px;color:${accent}">${L('근거 출처','Sources')}</strong><ol style="margin:7px 0 0;padding-left:22px;font-size:13px;line-height:1.7">${sourceLinks.join('')}</ol></div></td></tr>`:''}
 <tr><td style="padding:6px 22px 22px"><div style="border-top:1px solid ${rule};padding-top:12px;color:${ink}">
-<h2 style="margin:0 0 8px;${headlineFont}font-size:18px">${L('생각거리','Think it over')}</h2><ol style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${lead.questions.slice(0,3).map(q=>`<li>${esc(q)}</li>`).join('')}</ol>${widenHtml}${talkHtml}${wordsHtml}</div></td></tr>
+<h2 style="margin:0 0 8px;${headlineFont}font-size:18px">${L('생각거리','Think it over')}</h2><ol style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${lead.questions.slice(0,3).map(q=>`<li>${esc(q)}</li>`).join('')}</ol>${followHtml}${widenHtml}${talkHtml}${wordsHtml}</div></td></tr>
 <tr><td style="padding:12px 22px 24px;color:${muted};font-size:12px;line-height:1.65"><div style="border-top:1px solid ${rule};padding-top:12px">
 ${en?`${esc(readerName)}, you get this ${esc(scheduleLabel(selection))} because you signed up at loop.`:`${esc(readerName)}님이 신청하신 뉴스레터를 ${esc(scheduleLabel(selection))}에 보내드립니다.`}<br>
 <a href="${esc(archiveUrl)}" style="color:${accent}">${L('앱 메일함에서 다시 보기','View in your mailbox')}</a> · <a href="${esc(unsubscribeUrl)}" style="color:${accent}">${L('수신 거부','Unsubscribe')}</a> · <a href="${esc(origin+'/privacy')}" style="color:${accent}">${L('개인정보 처리방침','Privacy policy')}</a> · <a href="${esc(origin+'/feedback?from=mail')}" style="color:${accent}">${L('의견 보내기','Send feedback')}</a><br>${esc(operatorLine(operator(),loc))}
 </div></td></tr></table></td></tr></table></body></html>`;
   const text=[`${selection.name} · ${dateLabel}`,'',...articles.map((a,i)=>`${i+1}. ${a.title}\n   ${a.dek}\n   ${link(a)}`),'',L('생각해 볼 질문','Questions to consider'),...lead.questions.slice(0,3).map(q=>`- ${q}`),'',L('생각 넓히기','Think wider'),...widen.map(q=>`- ${q}`),'',L('함께 이야기해 볼 주제','Talk it over'),...talks.map(t=>en?`- “${t.motion}” (For: ${t.pro} / Against: ${t.con})`:`- “${t.motion}” (찬성: ${t.pro} / 반대: ${t.con})`),'',...(words.length?[L('이번 호의 낱말','Words in this issue'),...words.map(w=>`- ${w.term}: ${w.meaning}`),'']:[]),`${L('지난 호','Past issues')}: ${archiveUrl}`,`${L('수신 거부','Unsubscribe')}: ${unsubscribeUrl}`,`${L('의견 보내기','Send feedback')}: ${origin}/feedback?from=mail`,`${L('개인정보 처리방침','Privacy policy')}: ${origin}/privacy`,operatorLine(operator(),loc)].join('\n');
-  return {subject:`[${selection.name}] ${lead.title}`.slice(0,140),html,text};
+  const followText=followUps.length?'\n\n'+[followUpTitle,...followUps.map(item=>`${item.title} · ${item.latest.date} · ${item.latest.title}\n${item.url}`)].join('\n'):'';
+  return {subject:`[${selection.name}] ${lead.title}`.slice(0,140),html,text:text+followText};
 }
 export function renderConfirmEmail({name,confirmUrl,promise,lang='ko'}:{name:string;confirmUrl:string;promise:string;lang?:Locale}){
   const sender=esc(operatorLine(operator(),lang));

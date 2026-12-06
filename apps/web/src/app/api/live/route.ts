@@ -6,7 +6,8 @@ import {notifyNewStories} from '@/lib/push';
 import {cronAuthorized} from '@/lib/cron-auth';
 import {prepareNewsroom} from '@/lib/live/preparation';
 import {newsroomDb,newsroomStorageHost} from '@/lib/live/storage';
-import {betaTrialStatus,runBetaTrial} from '@/lib/live/beta-trial';
+import {betaReviewStatus,betaTrialStatus,reviewBetaTrial,runBetaTrial} from '@/lib/live/beta-trial';
+import {sendBetaTestMail} from '@/lib/live/beta-test-mail';
 import {liveAiMode} from '@/lib/live/mode';
 
 export const dynamic='force-dynamic';
@@ -29,6 +30,18 @@ async function run(req:NextRequest){
         credentialsPresent:liveConfigured(oidc),mode},{status:probe.error?503:200});
     }
     if(step==='beta-status')return NextResponse.json(await betaTrialStatus());
+    if(step==='beta-review'||step==='beta-mail'){
+      if(req.method!=='POST')return NextResponse.json({error:'post-required'},{status:405});
+      if(mode!=='beta-once')return NextResponse.json({error:'beta-trial-disabled'},{status:423});
+      if(step==='beta-mail'){
+        const result=await sendBetaTestMail(now);
+        return NextResponse.json({status:result},{status:result==='provider-accepted'?200:result==='mail-provider-failed'?502:409});
+      }
+      const decision=req.nextUrl.searchParams.get('decision');
+      if(decision!=='approved'&&decision!=='held')return NextResponse.json({error:'invalid-review-decision'},{status:400});
+      if(!await reviewBetaTrial(decision,now))return NextResponse.json({error:'no-reviewable-preview'},{status:409});
+      return NextResponse.json(await betaReviewStatus());
+    }
     if(step==='collect')return NextResponse.json(await collect(now));
     if(step==='beta'){
       if(req.method!=='POST')return NextResponse.json({error:'post-required'},{status:405});

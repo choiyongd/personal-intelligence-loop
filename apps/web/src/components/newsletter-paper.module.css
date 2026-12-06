@@ -176,3 +176,8 @@
 @media print {
   .paper:global(.nl) { max-width: none; padding: 0; print-color-adjust: exact; }
 }
+.paper .followups { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.paper .followups h2 { margin: 0 0 8px; font: 700 16px/1.5 var(--sans); }
+.paper .followups ul { margin: 0; padding-inline-start: 20px; }
+.paper .followups p { margin: 4px 0 10px; color: var(--muted); }
+.paper .followups a { text-decoration: underline; text-underline-offset: 3px; }

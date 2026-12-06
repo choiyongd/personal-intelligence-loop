@@ -32,6 +32,24 @@ const {newsletterPhoto}=load(`${lib}/newsletter-design.ts`);
 const {renderIssueEmail}=load(`${lib}/issue-email.ts`);
 const worksheet=load(`${lib}/worksheet.ts`);
 const {buildWorksheetActivities}=load(`${lib}/worksheet-activities.ts`);
+const {issueTimelines,timelineView,timelinesForArticle}=load(`${lib}/issue-timelines.ts`);
+
+test('issue follow-ups require a curated anchor or an exact original document and hide future milestones',()=>{
+  const [issue]=issueTimelines;
+  const [first]=issue.updates;
+  assert.equal(timelinesForArticle({id:issue.anchor,sources:[]})[0].id,issue.id);
+  assert.equal(timelinesForArticle({id:'new-edition',sources:[{url:first.source.url+'?utm_source=test#lead'}]})[0].id,issue.id);
+  assert.deepEqual(timelinesForArticle({id:'new-edition',sources:[{url:first.source.url+'-similar'}]}),[]);
+  assert.equal(timelineView(issue,'en','2025-01-01').updates.length,1);
+  assert.equal(timelineView(issue,'ko','2026-12-03').updates.at(-1).id,'omnibus-adopted');
+});
+
+test('strict newsletter preview does not silently substitute another country or type',()=>{
+  const selection={...defaultSelection,industries:['sports'],subtopics:['mega-events'],scope:'country',countries:['BR'],contentTypes:['research']};
+  assert.deepEqual(articles.matchingStories(selection),[]);
+  assert.deepEqual(articles.pickEdition(selection,10,0),[]);
+  assert.ok(articles.matchingStories({...selection,countries:['US'],contentTypes:['news']}).some(story=>story.id==='mega-events-explainer'));
+});
 
 test('worksheets retain issue and activity choices and cite verified quiz answers',()=>{
   const ai=articles.articleById('ai-explainer');

@@ -6,6 +6,7 @@ import {Dashboard} from '@/components/ops-dashboard';
 import {PlatformMetrics} from '@/components/platform-metrics';
 import {platformAdminAccess,reportMonth,validMonth} from '@/lib/platform-admin';
 import {operationsLogin,operationsLogout} from './actions';
+import {ReleaseMetrics} from '@/components/release-metrics';
 
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'운영 대시보드 · loop.',robots:{index:false,follow:false}};
@@ -27,14 +28,14 @@ function Gate({state,error}:{state:'setup'|'sign-in'|'denied'|'unavailable';erro
   </main>;
 }
 
-export default async function Admin({searchParams}:{searchParams:Promise<{error?:string;fb?:string;month?:string;finance?:string}>}){
+export default async function Admin({searchParams}:{searchParams:Promise<{error?:string;fb?:string;month?:string;finance?:string;review?:string}>}){
   const q=await searchParams;
   const access=await platformAdminAccess(validMonth(q.month)?q.month:reportMonth());
   const allowed=access.state==='allowed';
-  const page=(body:React.ReactNode,legacy=false)=><div className="site-page"><header className="public-nav"><Brand/>{allowed&&<nav aria-label="운영 메뉴"><a href="#accounts">고객</a><a href="#finance">수익성</a>{legacy&&<><a href="#readers">구독자</a><a href="#mail">메일</a><a href="#feedback">의견</a></>}</nav>}<div className="nav-account">{(allowed||access.state==='denied')&&<form action={operationsLogout}><button className="quiet">로그아웃</button></form>}</div></header>{body}</div>;
+  const page=(body:React.ReactNode,legacy=false)=><div className="site-page"><header className="public-nav"><Brand/>{allowed&&<nav aria-label="운영 메뉴"><a href="#accounts">고객</a><a href="#finance">수익성</a><a href="#launch-usage">출시 지표</a><a href="#newsroom-trial">발행 검증</a>{legacy&&<><a href="#readers">구독자</a><a href="#mail">메일</a><a href="#feedback">의견</a></>}</nav>}<div className="nav-account">{(allowed||access.state==='denied')&&<form action={operationsLogout}><button className="quiet">로그아웃</button></form>}</div></header>{body}</div>;
   if(!allowed)return page(<Gate state={access.state} error={q.error}/>);
   const fb=q.fb==='all'?'all':'open';
-  const extra=<PlatformMetrics overview={access.overview} fb={fb} message={q.finance}/>;
+  const extra=<><PlatformMetrics overview={access.overview} fb={fb} message={q.finance}/><ReleaseMetrics review={q.review}/></>;
   if(deliveryConfigured()){
     try {
       const overview=await loadOps(fb);

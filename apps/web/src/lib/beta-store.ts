@@ -25,10 +25,10 @@ export function admin(){
 
 const readerRow=z.object({
   id:z.uuid(),token_hash:z.string(),name:z.string(),selection:z.unknown(),cadence:z.enum(['daily','weekly']),send_hour:z.number(),send_weekday:z.number(),
-  email:z.string().nullable(),email_confirmed_at:z.string().nullable(),confirm_sent_at:z.string().nullable(),unsubscribe_token:z.string(),delivery_enabled:z.boolean(),
+  email:z.string().nullable(),email_confirmed_at:z.string().nullable(),confirm_sent_at:z.string().nullable(),unsubscribe_token:z.string(),delivery_enabled:z.boolean(),usage_measurement:z.boolean(),
 });
 export type Reader=z.infer<typeof readerRow>&{selectionParsed:NewsletterSelection};
-const readerColumns='id,token_hash,name,selection,cadence,send_hour,send_weekday,email,email_confirmed_at,confirm_sent_at,unsubscribe_token,delivery_enabled';
+const readerColumns='id,token_hash,name,selection,cadence,send_hour,send_weekday,email,email_confirmed_at,confirm_sent_at,unsubscribe_token,delivery_enabled,usage_measurement';
 function toReader(row:unknown):Reader{const r=readerRow.parse(row);return {...r,selectionParsed:newsletterSelectionSchema.parse(r.selection)};}
 function same(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);}
 
@@ -87,6 +87,7 @@ export async function forgetReaderCookie(){(await cookies()).delete(READER_COOKI
 // Rotate through the matching explainers: never-sent first, then the least recently sent.
 export async function pickArticles(readerId:string,selection:NewsletterSelection,count:number){
   const candidates=articlesFor(selection).map(a=>a.id);
+  if(!candidates.length)return [];
   const {data}=await admin().from('beta_issues').select('article_ids,created_at').eq('reader_id',readerId).order('created_at',{ascending:false}).limit(60);
   const lastUsed=new Map<string,number>();
   (data||[]).forEach((row,i)=>(row.article_ids as string[]).forEach(id=>{if(!lastUsed.has(id))lastUsed.set(id,i);}));

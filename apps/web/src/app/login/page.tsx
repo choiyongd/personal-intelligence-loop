@@ -8,15 +8,17 @@ import {getL} from '@/lib/locale';
 import {worksheetHref,type WorksheetParams} from '@/lib/worksheet';
 
 function AccountForm({message,worksheet}:{message?:string;worksheet?:string}){
-  return <>{message==='adult'?<p className="notice" role="alert">성인 교사 또는 보호자임을 확인해 주세요.</p>:<Notice message={message}/>}<form action={signIn}>
+  return <>{message==='adult'?<p className="notice" role="alert">성인 교사 또는 보호자임을 확인해 주세요.</p>:message==='verification-consent'?<p className="notice" role="alert">가입하려면 이메일 인증을 위한 수집·이용 안내를 확인하고 동의해 주세요.</p>:<Notice message={message}/>}<form action={signIn}>
     {worksheet&&<input type="hidden" name="returnTo" value={worksheet}/>}
     <label htmlFor="email">이메일</label><input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required maxLength={254}/>
     <label htmlFor="password">비밀번호</label><input id="password" name="password" type="password" placeholder="10자 이상 입력해 주세요" autoComplete="current-password" required minLength={10} maxLength={128}/>
     {worksheet&&<label className="worksheet-login-check"><input type="checkbox" name="adult" required/> 저는 성인 교사 또는 보호자입니다.</label>}
     <button className="primary">로그인 <span>→</span></button>
     <div className="auth-divider"><span>처음 오셨나요?</span></div>
+    <p className="auth-fine-print">이메일과 인증 정보는 인증 메일 발송과 계정 확인에 사용됩니다. 가입을 완료하거나 가입 취소·삭제를 요청할 때까지 가입 인증 목적으로 보관합니다. 동의하지 않으면 가입 인증을 요청할 수 없습니다. <Link href="/privacy#account-verification">수집·이용 안내</Link></p>
+    <label className="worksheet-login-check"><input type="checkbox" name="verificationConsent"/> 가입 시 이메일 인증을 위한 개인정보 수집·이용에 동의합니다.</label>
     <button className="secondary" formAction={signUp}>이메일로 시작하기</button>
-  </form><p className="auth-fine-print">{worksheet?'교사 또는 보호자 본인의 이메일 주소를 사용해 주세요. 처음 가입하면 이메일 인증을 거칩니다.':'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다. 가입 후 이메일 인증을 거칩니다.'}</p></>;
+  </form><p className="auth-fine-print">{worksheet?'교사 또는 보호자 본인의 이메일 주소를 사용해 주세요.':'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다.'} 이메일 인증을 마치면 이용약관과 개인정보 동의 화면이 열립니다.</p></>;
 }
 
 export default async function Login({searchParams}:{searchParams:Promise<WorksheetParams>}){

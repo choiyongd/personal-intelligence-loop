@@ -14,17 +14,21 @@ export default async function Privacy(){
     <h2>1. 처리하는 개인정보와 목적</h2>
     <table className="policy-table"><thead><tr><th scope="col">항목</th><th scope="col">목적</th><th scope="col">보유 기간</th></tr></thead><tbody>
       <tr><td>메일 주소</td><td>수신 확인 메일과 뉴스레터 발송, 수신 거부 처리</td><td>메일 주소 삭제를 누르거나 삭제를 요청할 때까지</td></tr>
-      <tr><td>회원 이메일, 인증 정보, 세션</td><td>계정 확인·로그인, 교사·보호자 활동지 이용</td><td>계정 삭제 또는 보관 의무 종료 시까지. 활동지 제작 이용 확인은 세션 쿠키에 저장</td></tr>
+      <tr><td>회원 이메일, 인증 정보, 세션, 동의 버전·시각·선택 내역</td><td>계정 확인·로그인, 교사·보호자 활동지 이용 및 동의 증빙</td><td>계정 삭제 시까지. 활동지 제작 이용 확인은 세션 쿠키에 저장</td></tr>
+      <tr><td>선택 동의한 이메일 주소, 선택 입력한 휴대전화 번호</td><td>루프 자체 혜택 및 행사 광고의 채널별 수신 동의 관리. 문자 발송 전 번호 소유 확인 필요</td><td>광고 수신 동의 철회 또는 계정 삭제 시까지. 철회 시 광고용 휴대전화 번호는 삭제하며 동의·철회 이력은 계정 삭제 시까지 보관</td></tr>
+      <tr><td>집계에 선택 동의한 뉴스레터 독자 또는 성인 계정의 내부 식별자, 기능 이용 종류·날짜</td><td>맞춤 호 재방문과 활동지 생성·재사용·인쇄 버튼 이용 집계</td><td>90일이 지나면 다음 집계 처리 시 삭제. 독자 집계 동의 철회 또는 계정·독자 기록 삭제 시 함께 삭제</td></tr>
       <tr><td>표시 이름, 관심 분야·주제·지역, 읽는 수준, 받는 시간</td><td>나만의 뉴스레터 편집</td><td>베타 종료 또는 삭제 요청 시까지</td></tr>
       <tr><td>발송 기록(날짜, 보낸 기사 목록, 성공 여부)</td><td>중복 발송 방지와 오류 확인</td><td>독자 정보와 함께 삭제</td></tr>
       <tr><td>초대 코드, 초대해 준 독자(친구 초대 링크로 들어온 경우)</td><td>친구 초대 링크 제공, 초대한 독자에게 함께한 친구 수 표시</td><td>독자 정보와 함께 삭제</td></tr>
       <tr><td>기사 토론에 남긴 답(표시 이름과 함께 공개), 신고 기록</td><td>독자 토론 운영과 부적절한 글 관리</td><td>답을 지우거나 삭제를 요청할 때까지, 독자 정보를 지우면 함께 삭제</td></tr>
     </tbody></table>
-    <p>뉴스레터 체험은 가입 없이 이용할 수 있습니다. 뉴스레터는 수신에 동의하고 이메일을 확인한 독자에게 보냅니다. 연락처를 광고나 제3자 마케팅에 쓰지 않습니다.</p>
+    <p>뉴스레터 체험은 가입 없이 이용할 수 있습니다. 뉴스레터는 수신에 동의하고 이메일을 확인한 독자에게 보냅니다. 루프의 광고는 별도로 선택한 채널에 한해 수신 동의를 관리하며, 제3자 마케팅을 위해 연락처를 제공하지 않습니다.</p>
+    <h3 id="account-verification">가입 이메일 인증을 위한 수집·이용</h3><p>이메일과 인증 정보를 인증 요청 처리에 사용합니다. 가입을 완료하거나 가입 취소·계정 삭제를 요청할 때까지 가입 인증 목적으로 보관합니다. 동의를 거부할 수 있으며, 거부하면 가입 인증을 요청할 수 없습니다.</p>
     <h3>교육용 활동지</h3>
     <p>활동지 제작은 성인 교사·보호자가 본인 계정으로 이용합니다. 학생 가입, 이름 입력, 답안 제출 기능은 제공하지 않습니다. 기사, 읽기 수준, 활동 종류와 글쓰기 주제를 선택해 출력하며, 완성한 활동지와 학생이 종이에 쓴 글은 서버에 저장하지 않습니다. 과거 학급 이용 기록에 관한 열람이나 삭제는 아래 연락처로 요청할 수 있습니다.</p>
     <h2>2. 브라우저에 저장하는 정보</h2>
     <p>베타 이용 여부, 고른 관심사, 메일함(직접 만든 호와 읽음 표시), 읽은 기사 기록(추천용: 글 번호·주제·날짜, 최근 120편), 플랜은 이 브라우저의 쿠키에 저장됩니다. 읽은 기사 기록은 개인 설정에서 끄거나 지울 수 있습니다. 친구의 초대 링크로 들어오면 누가 초대했는지를 가리키는 초대 코드가 30일 동안 쿠키에 남습니다. 브라우저에서 쿠키를 지우면 함께 사라집니다.</p>
+    <p>저장을 선택한 활동지 구성과 직접 표시한 이슈 읽기 위치는 이 브라우저에 저장됩니다. 사이트 데이터를 지우면 삭제됩니다.</p>
     <h2>3. 처리 위탁과 국외 이전</h2>
     <table className="policy-table"><thead><tr><th scope="col">받는 곳</th><th scope="col">맡기는 일</th><th scope="col">이전되는 항목 · 국가</th></tr></thead><tbody>
       <tr><td>Supabase Inc.</td><td>회원 인증, 독자 정보와 발송 기록 저장</td><td>이메일·인증 정보 및 서버에 저장하는 독자 정보 · 데이터베이스가 있는 지역</td></tr>
@@ -33,6 +37,7 @@ export default async function Privacy(){
     </tbody></table>
     <p>이전은 서비스를 이용할 때 네트워크로 이루어지며, 각 회사는 위의 일에만 정보를 씁니다. 국외 이전을 원하지 않으면 메일로 받기를 켜지 않고 화면에서만 읽을 수 있습니다.</p>
     <h2>4. 독자의 권리</h2>
+    <p><a href="/account/consent">광고 수신 동의 관리</a>에서 채널별 동의를 철회할 수 있습니다.</p>
     <ul><li>모든 메일 아래의 ‘수신 거부’를 누르면 즉시 발송이 멈춥니다.</li><li>‘나의 뉴스레터 → 메일로 받기’에서 <b>메일 주소 삭제</b>를 누르면 저장된 메일 주소가 바로 지워집니다.</li><li>그 밖의 열람·정정·삭제·처리 정지는 아래 연락처로 요청하면 지체 없이 처리합니다.</li></ul>
     <h2>5. 파기</h2>
     <p>보유 기간이 끝나거나 삭제를 요청하면 데이터베이스에서 바로 지우며, 복구할 수 없게 처리합니다.</p>
@@ -56,14 +61,16 @@ function PrivacyEn({o}:{o:Operator}){
     <h2>1. What we collect and why</h2>
     <table className="policy-table"><thead><tr><th scope="col">Information</th><th scope="col">Purpose</th><th scope="col">How long we keep it</th></tr></thead><tbody>
       <tr><td>Email address</td><td>Confirmation email, newsletter delivery and unsubscribe handling</td><td>Until you press “Delete my email address” or ask us to delete it</td></tr>
-      <tr><td>Account email and authentication data</td><td>Sign-in and access to the adult worksheet builder</td><td>Until account deletion or the end of any required retention period</td></tr>
+      <tr><td>Account email, authentication data and consent records</td><td>Sign-in, adult worksheet access and consent management</td><td>Until account deletion or the end of any required retention period</td></tr>
+      <tr><td>Email address and optional mobile number</td><td>Manage separately selected consent for Loop promotions by email or SMS</td><td>Until withdrawal or deletion. Consent history is kept until account deletion.</td></tr>
+      <tr><td>Internal reader or adult account identifier, event type and date</td><td>Measure edition returns and worksheet use</td><td>Removed during event processing after 90 days, or on account or reader deletion</td></tr>
       <tr><td>Display name; chosen fields, topics and regions; reading level; delivery time and time zone; language</td><td>Building your personal newsletter</td><td>Until the beta ends or you ask us to delete it</td></tr>
       <tr><td>Delivery records (date, stories sent, success or failure)</td><td>Preventing duplicate mail and fixing errors</td><td>Deleted together with your reader record</td></tr>
       <tr><td>Your invite code, and who invited you (if you came from a friend’s invite link)</td><td>Giving you an invite link and showing the inviter how many friends joined</td><td>Deleted together with your reader record</td></tr>
       <tr><td>Feedback you send, and an optional reply address</td><td>Improving the service and replying to you</td><td>Until you ask us to delete it</td></tr>
       <tr><td>Answers you post in article discussions (shown publicly with your display name), and reports you make</td><td>Running reader discussions and handling inappropriate posts</td><td>Until you delete the answer or ask us to; deleted with your reader record</td></tr>
     </tbody></table>
-    <p>You can try the newsletter without an account. We send newsletters to confirmed addresses and do not use those addresses for ads or third-party marketing. The worksheet builder is for adult teachers and caregivers. It accepts article, reading level and activity selections for printing. Students do not register or submit work through the worksheet builder.</p>
+    <p>You can try the newsletter without an account. Confirmed readers can separately choose whether to receive Loop promotions and can withdraw that choice on the consent settings page. Contact details are not provided for third-party marketing. The worksheet builder is for adult teachers and caregivers. It accepts article, reading level and activity selections for printing. Students do not register or submit work through the worksheet builder.</p>
     <h2>2. What stays in your browser</h2>
     <p>Whether you joined the beta, your chosen interests, your mailbox (editions you made and what you have read), your reading history for recommendations (story number, topic and date, last 120 stories; you can turn it off or erase it in Settings), your plan and your language are stored in cookies in this browser. Clearing your cookies removes them. If you arrive from a friend’s invite link, an invite code pointing to that friend stays in a cookie for 30 days. We use no advertising or cross-site tracking cookies.</p>
     <h2>3. Service providers</h2>
@@ -74,6 +81,7 @@ function PrivacyEn({o}:{o:Operator}){
     </tbody></table>
     <p>Each provider processes information only to do the work above for us. The service is operated from the Republic of Korea, so your information may be processed in Korea and the United States.</p>
     <h2>4. Your choices and rights</h2>
+    <p>Members can change their choices on the <a href="/account/consent">consent settings page</a>.</p>
     <ul><li>Every email has an <b>Unsubscribe</b> link; it stops delivery at once, and mail clients’ one-click unsubscribe works too.</li><li>In <b>My newsletter → Email delivery</b>, <b>Delete my email address</b> erases your stored address immediately.</li><li>You can ask us to tell you what we hold about you, to correct it, or to delete it by writing to the contact below. We answer within 45 days.</li></ul>
     <h2>5. California residents (CCPA/CPRA)</h2>
     <ul>

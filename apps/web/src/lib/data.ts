@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { supabase } from './supabase';
 import { configured } from './env';
+import {requireMemberConsent} from './member-consent';
 
 export const observationSchema = z.object({id:z.string(), source_id:z.string(), title:z.string(), published_at:z.string(), original_url:z.string(), excerpt:z.string()});
 export const eventSchema = z.object({id:z.string(),title:z.string(),last_seen_at:z.string(),articles:z.array(z.object({id:z.string(),title:z.string(),published_at:z.string(),canonical_url:z.string(),observations:z.array(observationSchema)}))});
@@ -14,7 +15,8 @@ export async function context(tenant?: string) {
   if (!configured()) redirect('/login?message=setup');
   const client = await supabase();
   const { data:{user}, error } = await client.auth.getUser();
-  if (error || !user) redirect('/login');
+  if (error || !user?.email_confirmed_at) redirect('/login');
+  await requireMemberConsent(client);
   const result = await client.from('memberships').select('tenant_id,role,tenants(name)').eq('user_id',user.id).order('tenant_id');
   if (result.error) throw new Error('워크스페이스 정보를 불러오지 못했습니다.');
   const memberships = (result.data || []) as unknown as {tenant_id:string;role:string;tenants:{name:string}}[];

@@ -47,7 +47,7 @@ export function hotPicksFor(loc:Locale){return loc==='en'?allHotPicks.filter(h=>
 export const hotPicks=allHotPicks;
 const articleTopicField=new Map(industries.flatMap(i=>i.topics.map(t=>[t[0] as string,i.id as string] as const)));
 
-// Field and topic decide what is in the edition; region only decides the order, so a narrow region never empties it.
+// Fields without selected topics contribute the whole field.
 function scopeOf(s:NewsletterSelection){
   const fields=s.industries as string[];
   // A field with none of its own topics picked contributes all its topics, so adding a field always adds reading.
@@ -55,19 +55,20 @@ function scopeOf(s:NewsletterSelection){
   const narrowed=new Set(fields.filter(f=>fieldTopics(f).some(t=>s.subtopics.includes(t))));
   return (a:Article)=>inLanguage(a,s.lang)&&fields.includes(a.industry)&&(!narrowed.has(a.industry)||s.subtopics.includes(a.topic));
 }
+function matchesPlacement(a:Article,s:NewsletterSelection){
+  const regions=selectedCountries(s);
+  return s.contentTypes.includes(a.type)&&(!regions.length||a.regions.some(region=>regions.includes(region)));
+}
 const DAY0=Date.UTC(2026,0,1);
 const shiftDate=(date:string,days:number)=>new Date(Date.parse(`${date}T00:00:00Z`)+days*864e5).toISOString().slice(0,10);
 const seedDate=(seed:number)=>new Date(DAY0+Math.floor(seed/4)*864e5).toISOString().slice(0,10);
 const todayKst=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 // Live stories for an edition dated `date`: the last three days for daily readers, the last week for weekly ones.
-// Region matches first, newest first. Content type is not applied, so a new release always reaches its field.
 export function liveFor(s:NewsletterSelection,date:string){
   const from=shiftDate(date,s.cadence==='weekly'?-6:-2);
   const inScope=scopeOf(s);
-  const wanted=selectedCountries(s);
-  const near=(a:Article)=>wanted.length&&a.regions.some(r=>wanted.includes(r))?0:1;
-  return liveArticles().filter(a=>a.asOf>=from&&a.asOf<=date&&inScope(a))
-    .map((a,i)=>({a,i})).sort((x,y)=>near(x.a)-near(y.a)||y.a.asOf.localeCompare(x.a.asOf)||x.i-y.i).map(x=>x.a);
+  return liveArticles().filter(a=>a.asOf>=from&&a.asOf<=date&&inScope(a)&&matchesPlacement(a,s))
+    .sort((a,b)=>b.asOf.localeCompare(a.asOf));
 }
 // Up to half of an edition (after the hot picks) is today's news; the rest stays the written explainers.
 const liveShare=(size:number)=>Math.ceil(size/2);
@@ -76,15 +77,12 @@ export function articlesFor(s:NewsletterSelection){
   return [...fresh,...staticFor(s).filter(a=>!fresh.includes(a))];
 }
 function staticFor(s:NewsletterSelection){
-  const inScope=allArticles.filter(scopeOf(s));
-  const typed=inScope.filter(a=>s.contentTypes.includes(a.type));
-  const pool=typed.length?typed:inScope;
-  const wanted=selectedCountries(s);
-  if(wanted.length){
-    const score=(a:Article)=>a.regions.some(r=>wanted.includes(r))?0:1;
-    return pool.map((a,i)=>({a,i})).sort((x,y)=>score(x.a)-score(y.a)||x.i-y.i).map(x=>x.a);
-  }
-  return spreadAcrossContinents(pool);
+  const inScope=scopeOf(s);
+  const pool=allArticles.filter(a=>inScope(a)&&matchesPlacement(a,s));
+  return selectedCountries(s).length?pool:spreadAcrossContinents(pool);
+}
+export function matchingStories(s:NewsletterSelection){
+  return articlesFor(s).map(a=>articleStory(a,s.level,s.lang));
 }
 function rotate<T>(list:T[],by:number){if(!list.length)return list;const k=((by%list.length)+list.length)%list.length;return [...list.slice(k),...list.slice(0,k)];}
 // One edition's article ids, decided only by the selection, its size and a seed (issue date and slot),
@@ -94,13 +92,11 @@ function rotate<T>(list:T[],by:number){if(!list.length)return list;const k=((by%
 export function pickEdition(s:NewsletterSelection,size:number,seed:number,order:(list:Article[])=>Article[]=x=>x){
   const hot=s.scope==='global'?rotate(hotPicksFor(s.lang).map(h=>h.id),seed*HOT_PER_EDITION).slice(0,HOT_PER_EDITION):[];
   const fresh=order(liveFor(s,seedDate(seed))).slice(0,liveShare(size-hot.length)).map(a=>a.id);
-  const rest=staticFor(s).filter(a=>!hot.includes(a.id));
-  const wanted=selectedCountries(s);
-  // Region matches stay ahead of the rest; each group turns by the seed so every new edition opens differently.
-  const near=wanted.length?rest.filter(a=>a.regions.some(r=>wanted.includes(r))):rest;
-  const far=wanted.length?rest.filter(a=>!near.includes(a)):[];
+  const background=staticFor(s);
+  if(!fresh.length&&!background.length)return [];
+  const rest=background.filter(a=>!hot.includes(a.id));
   const step=Math.max(1,size-hot.length);
-  return [...fresh,...hot,...order([...rotate(near,seed*step),...rotate(far,seed*step)]).map(a=>a.id)].slice(0,size);
+  return [...fresh,...hot,...order(rotate(rest,seed*step)).map(a=>a.id)].slice(0,size);
 }
 // Day number since 2026-01-01 in Korea time; editions on the same day differ by slot.
 export function editionSeed(date:string,slot=0){return Math.round((Date.parse(`${date}T00:00:00Z`)-Date.UTC(2026,0,1))/864e5)*4+slot;}

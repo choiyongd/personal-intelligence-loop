@@ -5,6 +5,7 @@ import {TermFit} from '@/components/term-fit';
 import {WordCollector} from '@/components/word-collector';
 import {hotBasis} from '@/lib/articles/hot';
 import {lx,intlLocale,type Locale} from '@/lib/i18n';
+import {IssueLinks} from './issue-links';
 import {lensFor,fill,josa,shortTitle} from '@/lib/discussion';
 import {withTerms} from './terms';
 import {newsletterPalettes,newsletterPhoto} from '@/lib/newsletter-design';
@@ -17,7 +18,7 @@ function StoryTitle({story}:{story:NewsletterStory}){
   return story.href?<Link href={story.href}>{story.title}</Link>:story.eventId?<Link href={`/events/${story.eventId}?tenant=${story.tenant}`}>{story.title}</Link>:usableUrl(story.url)?<a href={usableUrl(story.url)} target="_blank" rel="noopener noreferrer">{story.title}</a>:<>{story.title}</>;
 }
 function Hot({story,loc}:{story:NewsletterStory;loc:Locale}){return story.hot?<span className="hot-badge">{loc==='en'?`Global hot #${story.hot.rank}`:`세계의 화제 ${story.hot.rank}위`}</span>:null;}
-function Category({story,loc}:{story:NewsletterStory;loc:Locale}){return <span className="nl-category"><Hot story={story} loc={loc}/>{contentLabel(story.type,loc)}{story.countries.length>0&&<> · {story.countries.slice(0,3).map(c=>countryName(c,loc)).join(', ')}</>}</span>;}
+function Category({story,loc}:{story:NewsletterStory;loc:Locale}){const L=lx(loc);return <span className="nl-category"><Hot story={story} loc={loc}/>{story.href?.startsWith('/article/')&&!story.hot&&<>{story.id.startsWith('n-')?L('최신 소식','Recent') :L('배경 해설','Background')} · </>}{contentLabel(story.type,loc)}{story.countries.length>0&&<> · {story.countries.slice(0,3).map(c=>countryName(c,loc)).join(', ')}</>}</span>;}
 function Meta({story,loc}:{story:NewsletterStory;loc:Locale}){const en=loc==='en',d=date(story.date,undefined,loc);return <p className="nl-meta"><span>{story.source||(en?'Source pending':'출처 확인')}</span>{story.sourceCount?<span>{en?`${story.sourceCount} sources`:`출처 ${story.sourceCount}개`}</span>:null}<time dateTime={story.date}>{story.href?(en?`As of ${d}`:`${d} 기준`):d}</time></p>;}
 function Evidence({story,loc}:{story:NewsletterStory;loc:Locale}){
   return story.evidence.length>0?<details className={styles.evidence}><summary>{loc==='en'?`Show ${story.evidence.length} sources`:`근거 출처 ${story.evidence.length}개 보기`}</summary><ol>{story.evidence.map((e,i)=>{
@@ -153,6 +154,7 @@ export function NewsletterPaper({selection,stories,editorial=false,compact=false
       </section>}
       {!compact&&selection.terms!=='off'&&<Words stories={stories} selection={selection} loc={loc}/>}
       {!compact&&<Questions stories={stories} loc={loc}/>}
+      {!compact&&editorial&&<IssueLinks className={styles.followups} articles={stories.map(story=>({id:story.id,sources:story.evidence}))} loc={loc}/>}
     </>:<div className={styles.empty}>
       <h3>{L('이 관심사를 채울 읽을거리를 기다리고 있어요.','We are still waiting for stories to fill these interests.')}</h3>
       <p>{editorial?L('선택한 분야·주제·유형에 맞는 해설 기사가 아직 없습니다. 읽을거리 유형이나 주제를 넓혀 보세요.','There are no explainers yet for these fields, topics and types. Try widening the reading types or topics.'):L('선택한 주제·국가·유형에 맞는 수집 자료가 없습니다. 지역 미확인 자료는 특정 국가 지면에서 제외합니다.','No collected sources match these topics, countries and types. Sources with an unknown region are left out of country editions.')}</p>

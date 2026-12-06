@@ -18,6 +18,7 @@ import {currentReader} from '@/lib/beta-store';
 import {codeFor,withRef} from '@/lib/referral';
 import {appOrigin} from '@/lib/env';
 import {ReaderAnswers} from '@/components/reader-answers';
+import {IssueLinks} from '@/components/issue-links';
 
 export async function generateMetadata({params}:{params:Promise<{id:string}>}){
   const {id}=await params;await ensureArticles([id]);
@@ -64,6 +65,7 @@ export default async function ArticlePage({params,searchParams}:{params:Promise<
     {beta&&<TrackRead id={a.id}/>}
     <nav className="article-back" aria-label={siteL('기사 이동','Article navigation')}><Link href={beta?'/my':'/newsletter'}>{siteLoc==='en'?`← Back to ${beta?'my newsletter':'the newsletter'}`:`← ${beta?'나의 뉴스레터':'뉴스레터'}로`}</Link><div className="level-switch" role="group" aria-label={siteL('읽는 수준','Reading level')}>{levels.map(([lv,label])=><Link key={lv} href={`/article/${a.id}?level=${lv}`} aria-current={lv===level?'true':undefined}>{siteLoc==='en'?levelsEn[lv][0]:label}</Link>)}</div>{seen&&<WordBookLink loc={siteLoc} className="article-words"/>}</nav>
     {koreanOnly&&<p className="delivery-notice" role="status" lang="en">This explainer is available in Korean only for now. English editions use translated stories; more are on the way.</p>}
+    <IssueLinks articles={[a]} loc={loc}/>
     <article className={`explainer art-${look.articleStyle} accent-${look.articleAccent}`} lang={loc}>
       <header className="explainer-head"><p className="explainer-kicker">{industryName(a.industry,loc)} · {topicLabel(a.topic,loc)} · {contentLabel(a.type,loc)}</p><h1>{a.title}</h1><p className="explainer-dek">{a.dek}</p>{a.live&&<p className="explainer-dek muted" role="note">{L(`${a.asOf}에 새로 나온 공식 발표를 바탕으로 AI가 쓴 소식입니다. 모든 사실에는 아래 원문 출처 번호가 붙어 있고, 발표 원문이 기준입니다.`,`Written by AI on ${a.asOf} from new official releases. Every fact carries a numbered source below; the original release prevails.`)}</p>}<dl className="explainer-meta"><div><dt>{L('읽는 수준','Level')}</dt><dd>{levelLabel(level,loc)}</dd></div><div><dt>{L('분량','Length')}</dt><dd>{L(`${total}장`,`${total} chapters`)}</dd></div><div><dt>{L('지역','Region')}</dt><dd>{regions}</dd></div><div><dt>{L('사실 기준일','Facts as of')}</dt><dd>{a.asOf}</dd></div><div><dt>{L('출처','Sources')}</dt><dd><a href="#sources">{L(`${a.sources.length}개`,String(a.sources.length))}</a></dd></div></dl></header>
       <div className="explainer-inner">

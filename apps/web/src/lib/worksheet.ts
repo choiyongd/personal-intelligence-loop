@@ -16,6 +16,10 @@ export const worksheetGenres=[
 ] as const;
 export type WorksheetGenre=typeof worksheetGenres[number][0];
 export type WorksheetParams=Record<string,string|string[]|undefined>;
+export const worksheetPresets={
+  home:{label:'15분 가정용',activities:['summary','questions','reflection','quiz'],genre:'explain'},
+  class:{label:'45분 수업용',activities:['summary','questions','writing','reflection','quiz'],genre:'debate'},
+} as const;
 
 function ids(raw:unknown,limit:number){
   const values=Array.isArray(raw)?raw:typeof raw==='string'?raw.split(','):[];
@@ -26,6 +30,7 @@ export function worksheetSettings(params:WorksheetParams){
   const generate=params.generate==='1';
   return {
     edition:ids(params.edition,15),articles:ids(params.article,3),generate,includeAnswers:params.answers==='1',
+    teacherCopy:generate&&params.copy==='teacher',
     activities:worksheetActivities.filter(([id])=>!generate||activity.includes(id)).map(([id])=>id),
     genre:worksheetGenres.find(([id])=>id===params.genre)?.[0]??'debate',
     focus:z.string().regex(/^[a-z0-9-]{1,101}:[0-1]$/).safeParse(params.focus).data,
@@ -43,6 +48,7 @@ export function worksheetHref(level:unknown,article?:unknown,edition?:unknown,se
     query.set('genre',parsed.genre);
     if(parsed.focus)query.set('focus',parsed.focus);
     if(parsed.includeAnswers)query.set('answers','1');
+    if(parsed.teacherCopy)query.set('copy','teacher');
     for(const activity of parsed.activities)query.append('activity',activity);
   }
   return '/classroom?'+query.toString();
@@ -56,6 +62,7 @@ export function worksheetTarget(value:string){
       return worksheetHref(p.get('level'),p.getAll('article'),p.get('edition'),{
         generate:p.get('generate')??undefined,genre:p.get('genre')??undefined,focus:p.get('focus')??undefined,answers:p.get('answers')??undefined,
         activity:p.getAll('activity'),
+        copy:p.get('copy')??undefined,
       });
     }
   }catch {}

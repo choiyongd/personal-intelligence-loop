@@ -55,7 +55,7 @@ export async function prepareNewsroom(now:Date,oidc?:string){
 export async function newsroomReadyForDelivery(now:Date){
   const since=new Date(now.getTime()-28*60*60_000).toISOString();
   const {data,error}=await newsroomDb().from('live_preparations').select('issue_date')
-    .eq('status','ready').gte('finished_at',since).order('finished_at',{ascending:false}).limit(1);
+    .eq('status','ready').gt('published',0).gte('finished_at',since).order('finished_at',{ascending:false}).limit(1);
   if(error)throw new Error('newsroom-readiness-unavailable');
   return Boolean(data?.length);
 }

@@ -10,6 +10,7 @@ import {cookies} from 'next/headers';
 import {BETA_COOKIE,DRAFT_COOKIE} from '@/lib/beta';
 import {READER_COOKIE} from '@/lib/beta-store';
 import {worksheetAdultCookie,worksheetCookieOptions,worksheetReturnCookie,worksheetTarget} from '@/lib/worksheet';
+import {consentUrl,requireMemberConsent,consentVersion} from '@/lib/member-consent';
 
 const id = z.uuid();
 function value(form:FormData,name:string) {return String(form.get(name)||'');}
@@ -24,8 +25,10 @@ export async function confirmWorksheetAdult(form:FormData){
   const target=worksheetTarget(value(form,'returnTo'));
   if(!target)redirect('/classroom');
   if(value(form,'adult')!=='on')redirect(target);
-  const {data:{user}}=await (await supabase()).auth.getUser();
-  if(!user)redirect(worksheetLogin(target));
+  const client=await supabase();
+  const {data:{user}}=await client.auth.getUser();
+  if(!user?.email_confirmed_at)redirect(worksheetLogin(target));
+  await requireMemberConsent(client,target);
   (await cookies()).set(worksheetAdultCookie,user.id,worksheetCookieOptions);
   redirect(target);
 }
@@ -38,8 +41,9 @@ export async function signIn(form:FormData) {
   if(!parsed.success) redirect(loginError('invalid'));
   const client=await supabase();
   const {data,error}=await client.auth.signInWithPassword(parsed.data);
-  if(error) redirect(loginError('auth'));
+  if(error||!data.user?.email_confirmed_at) redirect(loginError('auth'));
   if(classroom&&data.user)(await cookies()).set(worksheetAdultCookie,data.user.id,worksheetCookieOptions);
+  await requireMemberConsent(client,classroom??'/feed');
   redirect(classroom??'/feed');
 }
 export async function signUp(form:FormData) {
@@ -47,18 +51,21 @@ export async function signUp(form:FormData) {
   const loginError=(code:string)=>classroom?worksheetLogin(classroom,code):`/login?message=${code}`;
   if(!configured()) redirect(loginError('setup'));
   if(classroom&&value(form,'adult')!=='on')redirect(loginError('adult'));
+  if(value(form,'verificationConsent')!=='on')redirect(loginError('verification-consent'));
   const parsed=z.object({email:z.email(),password:z.string().min(10).max(128)}).safeParse({email:value(form,'email'),password:value(form,'password')});
   if(!parsed.success) redirect(loginError('invalid'));
   const client=await supabase();
-  const {data,error}=await client.auth.signUp({...parsed.data,options:{emailRedirectTo:`${appOrigin()}/auth/callback`}});
+  const {data,error}=await client.auth.signUp({...parsed.data,options:{emailRedirectTo:`${appOrigin()}/auth/callback`,data:{verification_notice_version:consentVersion}}});
+  if(data.session&&data.user&&!data.user.email_confirmed_at){await client.auth.signOut();redirect(loginError('confirm'));}
   if(classroom&&!error){
     const jar=await cookies();
     if(data.session&&data.user){
       jar.set(worksheetAdultCookie,data.user.id,worksheetCookieOptions);
-      redirect(classroom);
+      redirect(consentUrl(classroom));
     }
     jar.set(worksheetReturnCookie,classroom,{...worksheetCookieOptions,maxAge:3600});
   }
+  if(data.session&&data.user?.email_confirmed_at)redirect(consentUrl('/feed'));
   redirect(loginError(error?'auth':'confirm'));
 }
 export async function signOut() {

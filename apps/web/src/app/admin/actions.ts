@@ -3,6 +3,8 @@ import {redirect} from 'next/navigation';
 import {z} from 'zod';
 import {admin,deliveryConfigured} from '@/lib/beta-store';
 import {MAX_KRW,platformAdminAccess,platformAdminClient,validMonth} from '@/lib/platform-admin';
+import {reviewBetaTrial} from '@/lib/live/beta-trial';
+import {liveAiMode} from '@/lib/live/mode';
 
 export async function operationsLogin(form:FormData){
   const client=await platformAdminClient();
@@ -19,6 +21,14 @@ export async function operationsLogout(){
   const client=await platformAdminClient();
   await client?.auth.signOut({scope:'local'});
   redirect('/admin');
+}
+
+export async function reviewNewsroomSample(form:FormData){
+  if((await platformAdminAccess()).state!=='allowed')redirect('/admin');
+  const decision=form.get('decision');
+  if(liveAiMode()!=='beta-once'||(decision!=='approved'&&decision!=='held'))redirect('/admin?review=unavailable#newsroom-trial');
+  const saved=await reviewBetaTrial(decision,new Date()).catch(()=>false);
+  redirect(`/admin?review=${saved?'saved':'unavailable'}#newsroom-trial`);
 }
 // Marks a note as handled (or back to open) so the list shows what still needs a look.
 export async function toggleFeedback(form:FormData){

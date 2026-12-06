@@ -12,10 +12,32 @@ export async function betaTrialStatus(){
   const {data,error}=await db().select('step,started_at,finished_at,stats,error').in('step',['beta_claim','beta_result']).order('id');
   if(error)throw new Error('beta-history-unavailable');
   const claim=data?.find(row=>row.step==='beta_claim'),result=data?.find(row=>row.step==='beta_result');
+  const status:'failed'|'complete'|'claimed'|'available'=result?(result.error?'failed':'complete'):claim?'claimed':'available';
   return {
-    status:result?(result.error?'failed':'complete'):claim?'claimed':'available',
+    status,
     ...(result?{result:result.stats,error:result.error}:{})
   };
+}
+
+export async function betaReviewStatus(){
+  const [{status,result},reviews,mail]=await Promise.all([betaTrialStatus(),
+    db().select('stats,finished_at').eq('step','beta_review').order('id',{ascending:false}).limit(1).maybeSingle(),
+    db().select('step,stats,error').in('step',['beta_mail_claim','beta_mail_result']).order('id',{ascending:false}).limit(1).maybeSingle()]);
+  if(reviews.error||mail.error)throw new Error('beta-review-status-unavailable');
+  const review=reviews.data?.stats?.decision;
+  const preview=result&&typeof result.title==='string'&&typeof result.summary==='string'&&typeof result.source==='string'
+    ?{title:result.title,summary:result.summary,source:result.source}:null;
+  return {trial:status,review:review==='approved'||review==='held'?review:'pending',preview,
+    mail:mail.data?.step==='beta_mail_result'?(mail.data.error?'failed':'provider-accepted'):mail.data?'claimed':'not-sent',
+    mailId:typeof mail.data?.stats?.mailId==='string'?mail.data.stats.mailId:null};
+}
+
+export async function reviewBetaTrial(decision:'approved'|'held',now:Date){
+  if((await betaTrialStatus()).status!=='complete')return false;
+  const timestamp=now.toISOString();
+  const {error}=await db().insert({step:'beta_review',started_at:timestamp,finished_at:timestamp,stats:{decision}});
+  if(error)throw new Error('beta-review-storage-failed');
+  return true;
 }
 
 export async function runBetaTrial(now:Date,oidc?:string){

@@ -24,10 +24,20 @@ test('personalization wizard and newsletter retain selected country in the editi
   assert.match(await builder.text(),/어떤 세상이/);
   const paper=await fetch(`${origin}/newsletter?industry=technology&topics=ai&scope=country&country=JP&types=research&name=Japan%20Research&cadence=weekly`);
   const html=await paper.text();assert.equal(paper.status,200);
-  assert.match(html,/Japan Research/);assert.match(html,/일본/);assert.match(html,/Weekly/i);
-  assert.match(html,/실시간 뉴스가 아니라/);assert.match(html,/href="\/article\/ai-explainer\?level=practitioner"/);
+  assert.match(html,/일본/);assert.match(html,/고른 조건과 일치하는 자료가 아직 없어요/);
+  assert.match(html,/자료 유형을 모두 충족/);assert.doesNotMatch(html,/href="\/article\/ai-explainer\?level=practitioner"/);
   const world=await (await fetch(`${origin}/newsletter?industries=design&topics=culture&scope=global&types=article&name=W`)).text();
   assert.equal((world.match(/세계의 화제 \d위/g)||[]).length>=2,true);assert.match(world,/culture-explainer/);
+});
+
+test('issue page links the earlier and current milestones to their primary sources',async()=>{
+  const response=await fetch(`${origin}/updates/eu-ai-act`);
+  assert.equal(response.status,200);
+  const html=await response.text();
+  for(const text of ['직전 내용과 달라진 점','여기까지 읽음','2027년 12월 2일','https://eur-lex.europa.eu/eli/reg/2026/1744/oj']){
+    assert.ok(html.includes(text),text);
+  }
+  assert.equal((await fetch(`${origin}/updates/unknown-event`)).status,404);
 });
 test('beta entry needs no account and the explainer cites its sources',async()=>{
   const login=await (await fetch(`${origin}/login`)).text();
