@@ -95,3 +95,16 @@ test('the education beta offers printable examples and keeps production tools ad
   assert.doesNotMatch(quiz,/aria-label="글쓰기 과제"/);
   assert.equal((await fetch(`${origin}/api/live?step=beta`,{method:'POST'})).status,401);
 });
+
+test('English readers get an English classroom page, sample and sign-in',async()=>{
+  const en={headers:{cookie:'pil_lang=en'}};
+  const sample=await (await fetch(`${origin}/classroom?sample=1&level=high_school`,en)).text();
+  assert.match(sample,/Loop for Classrooms/);
+  assert.match(sample,/Grades 9–12/);
+  assert.match(sample,/words/);
+  assert.match(sample,/ocean-explainer/);
+  assert.doesNotMatch(sample.replace(/<script[^]*?<\/script>/g,''),/근거 출처|내 생각 쓰기|읽기 자료/);
+  const login=await (await fetch(`${origin}/login?next=classroom&level=high_school`,en)).text();
+  assert.match(login,/Sign in for teachers and parents/);
+  assert.match(login,/I am an adult teacher or parent/);
+});

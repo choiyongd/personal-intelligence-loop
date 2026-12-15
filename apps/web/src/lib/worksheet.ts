@@ -5,20 +5,22 @@ export const worksheetAdultCookie='loop_worksheet_adult';
 export const worksheetReturnCookie='loop_worksheet_return';
 export const worksheetCookieOptions={path:'/',httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax' as const};
 export const worksheetArticle=z.string().regex(/^[a-z0-9][a-z0-9-]{0,100}$/);
+// [id, Korean label, English label]
 export const worksheetActivities=[
-  ['summary','핵심 내용'],['questions','핵심 질문'],['writing','주제 글쓰기'],
-  ['reflection','내 생각 기록'],['quiz','시사 상식 퀴즈'],
+  ['summary','핵심 내용','Key ideas'],['questions','핵심 질문','Discussion questions'],['writing','주제 글쓰기','Writing task'],
+  ['reflection','내 생각 기록','My thinking'],['quiz','시사 상식 퀴즈','Evidence check quiz'],
 ] as const;
 export type WorksheetActivity=typeof worksheetActivities[number][0];
+// English names follow the Common Core writing types: argument (W.1), informative/explanatory (W.2).
 export const worksheetGenres=[
-  ['debate','토론 입장문'],['argument','논설문'],['proposal','건의문'],
-  ['explain','설명문'],['column','시사 칼럼'],
+  ['debate','토론 입장문','Debate position'],['argument','논설문','Argument essay'],['proposal','건의문','Persuasive letter'],
+  ['explain','설명문','Informative essay'],['column','시사 칼럼','Opinion column'],
 ] as const;
 export type WorksheetGenre=typeof worksheetGenres[number][0];
 export type WorksheetParams=Record<string,string|string[]|undefined>;
 export const worksheetPresets={
-  home:{label:'15분 가정용',activities:['summary','questions','reflection','quiz'],genre:'explain'},
-  class:{label:'45분 수업용',activities:['summary','questions','writing','reflection','quiz'],genre:'debate'},
+  home:{label:'15분 가정용',labelEn:'15-minute home session',activities:['summary','questions','reflection','quiz'],genre:'explain'},
+  class:{label:'45분 수업용',labelEn:'45-minute class period',activities:['summary','questions','writing','reflection','quiz'],genre:'debate'},
 } as const;
 
 function ids(raw:unknown,limit:number){

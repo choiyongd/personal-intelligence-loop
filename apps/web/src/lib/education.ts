@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {topicLabel,type Article} from './articles';
 import {worksheetLevel} from './worksheet';
+import type {Locale} from './i18n';
 
 export const readingLevel=worksheetLevel;
 export type ReadingLevel=z.infer<typeof readingLevel>;
@@ -35,7 +36,43 @@ const levels={
   },
 } satisfies Record<ReadingLevel,{label:string;pageCount:number;terms:number;facts:number;characters:[number,number];heading:string[];question:string;writing:string;outline:string[];scaffold:string[];checklist:string[]}>;
 
+// US classrooms: grade bands instead of Korean school stages, word counts instead of characters,
+// and writing types named the way the Common Core writing standards name them.
+const levelsEn={
+  upper_elementary:{
+    label:'Grades 3–5',words:[80,150],
+    heading:['What happened?','Why does it matter?'],
+    question:'Have you seen something like this happen at school or at home?',
+    writing:'Share one new thing you learned from the article and explain what it could mean in your own life.',
+    outline:['One new fact you learned','An example from the article that shows it','What you think about it'],
+    scaffold:['Something new I learned is …','The part of the article that shows this is …','In my life, this could mean …'],
+    checklist:['Did you include a fact from the article?','Did you give a reason for your opinion?'],
+  },
+  middle_school:{
+    label:'Grades 6–8',words:[150,300],
+    heading:[],
+    question:'Who does this change affect, and how? Think about it from two different people’s points of view.',
+    writing:'Write your opinion about the change in the article. Support it with one piece of cited evidence and explain another person’s point of view.',
+    outline:['The issue and your claim','Evidence from the article','Another view and your response','Conclusion'],
+    scaffold:['I think this change is …','According to source [ ], …','Someone who disagrees might say …'],
+    checklist:['Does your evidence support your claim?','Did you mark the source number?','Did you describe the other view fairly?'],
+  },
+  high_school:{
+    label:'Grades 9–12',words:[300,500],
+    heading:[],
+    question:'Which claims do the article’s sources support? What new evidence would change your judgment?',
+    writing:'Write an argument about the issue in the article. Compare evidence from different sources and address counterclaims and what cannot yet be verified.',
+    outline:['Issue and thesis','Comparing evidence from two sources','Counterclaim and rebuttal','Limits of the evidence and conclusion'],
+    scaffold:['My thesis is …','Source [ ] and source [ ] differ on …','This conclusion could change if …'],
+    checklist:['Did you use evidence from more than one source?','Did you answer the strongest counterclaim?','Did you name the limits or uncertainty of the evidence?'],
+  },
+} satisfies Record<ReadingLevel,{label:string;words:[number,number];heading:string[];question:string;writing:string;outline:string[];scaffold:string[];checklist:string[]}>;
+
 export const educationLevels=Object.entries(levels).map(([id,level])=>({id,label:level.label}));
+export function educationLevelsFor(loc:Locale){
+  return loc==='en'?Object.entries(levelsEn).map(([id,level])=>({id,label:level.label})):educationLevels;
+}
+export function levelLabel(level:ReadingLevel,loc:Locale){return loc==='en'?levelsEn[level].label:levels[level].label;}
 export const lessonInput=z.object({
   title:z.string().trim().min(1).max(120),
   article_ids:z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,100}$/)).min(1).max(3)
@@ -64,8 +101,26 @@ export const educationStarterLessons=[
   }},
 ] satisfies {id:string;label:string;input:LessonInput}[];
 
-export function buildLesson(articles:Article[],level:ReadingLevel,input:LessonInput){
-  const rubric=levels[level];
+// Starters for English readers use explainers that have an English edition.
+export const educationStarterLessonsEn=[
+  {id:'sports',label:'Sports · Numbers',input:{
+    title:'What did the 2026 World Cup and Winter Olympics leave behind?',article_ids:['mega-events-explainer'],reading_level:'upper_elementary',
+    teacher_note:'5 min reading · 5 min sharing numbers · 10 min writing',
+  }},
+  {id:'robotaxi',label:'Technology · Society',input:{
+    title:'Should robotaxis drive on our streets?',article_ids:['autonomous-explainer'],reading_level:'middle_school',
+    teacher_note:'8 min independent reading · 7 min pair talk · 15 min writing with evidence',
+  }},
+  {id:'ocean',label:'Environment · Policy',input:{
+    title:'Who should protect the high seas?',article_ids:['ocean-explainer'],reading_level:'high_school',
+    teacher_note:'10 min reading · 10 min comparing sources · 20 min argument writing',
+  }},
+] satisfies {id:string;label:string;input:LessonInput}[];
+export const starterLessonsFor=(loc:Locale)=>loc==='en'?educationStarterLessonsEn:educationStarterLessons;
+
+export function buildLesson(articles:Article[],level:ReadingLevel,input:LessonInput,loc:Locale='ko'){
+  const ko=levels[level],en=levelsEn[level];
+  const rubric=loc==='en'?{...ko,...en,characters:en.words}:ko;
   const stories=articles.map(article=>{
     const short=level==='upper_elementary';
     const advanced=level==='high_school';
@@ -77,14 +132,14 @@ export function buildLesson(articles:Article[],level:ReadingLevel,input:LessonIn
       sections.push({heading:article.deepDive.heading,paragraphs:article.deepDive.paragraphs.slice(0,1)});
     }
     return {
-      article_id:article.id,title:short?topicLabel(article.topic):article.title,original_title:article.title,
+      article_id:article.id,title:short?topicLabel(article.topic,loc):article.title,original_title:article.title,
       as_of:article.asOf,article_url:`/article/${article.id}?level=${short?'intro':advanced?'expert':'practitioner'}`,
       sections,
       vocabulary:article.glossary.slice(0,rubric.terms),
       facts:article.keyFacts.slice(0,rubric.facts),
       sources:article.sources.map((source,index)=>({number:index+1,...source})),
       questions:{
-        comprehension:short?['글을 읽고 어떤 일이 있었는지 한 문장으로 말해 보세요.']:article.questions.slice(0,2),
+        comprehension:short?[loc==='en'?'Tell what happened in the article in one sentence.':'글을 읽고 어떤 일이 있었는지 한 문장으로 말해 보세요.']:article.questions.slice(0,2),
         discussion:advanced?[rubric.question,...article.thoughts.slice(0,1)]:[rubric.question],
       },
     };
@@ -93,7 +148,7 @@ export function buildLesson(articles:Article[],level:ReadingLevel,input:LessonIn
     reading_level:level,reading_label:rubric.label,teacher_note:input.teacher_note??'',stories,
     writing:{
       prompt:input.writing_prompt??rubric.writing,primary_article_id:stories[0].article_id,
-      suggested_min_chars:rubric.characters[0],suggested_max_chars:rubric.characters[1],
+      suggested_min_chars:rubric.characters[0],suggested_max_chars:rubric.characters[1],length_unit:loc==='en'?'words' as const:'characters' as const,
       outline:rubric.outline,sentence_starters:rubric.scaffold,checklist:rubric.checklist,
     },
   };
