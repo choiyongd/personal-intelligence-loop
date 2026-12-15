@@ -32,6 +32,7 @@ const {newsletterPhoto}=load(`${lib}/newsletter-design.ts`);
 const {renderIssueEmail}=load(`${lib}/issue-email.ts`);
 const worksheet=load(`${lib}/worksheet.ts`);
 const {buildWorksheetActivities}=load(`${lib}/worksheet-activities.ts`);
+const education=load(`${lib}/education.ts`);
 const {issueTimelines,timelineView,timelinesForArticle}=load(`${lib}/issue-timelines.ts`);
 
 test('issue follow-ups require a curated anchor or an exact original document and hide future milestones',()=>{
@@ -66,6 +67,23 @@ test('worksheets retain issue and activity choices and cite verified quiz answer
     assert.ok(story.summary&&story.reflections.length&&story.quiz.length);
     for(const quiz of story.quiz)assert.ok(quiz.answer&&story.sources.some(source=>source.url===quiz.source.url));
   }
+});
+
+test('English worksheets use English explainers, grade bands, word counts and Common Core writing types',()=>{
+  const ocean=articles.localizedArticle('ocean-explainer','en');
+  for(const level of ['upper_elementary','middle_school','high_school']){
+    const lesson=education.buildLesson([ocean],level,{title:ocean.title,article_ids:[ocean.id]},'en');
+    assert.match(lesson.reading_label,/^Grades \d/);
+    assert.equal(lesson.writing.length_unit,'words');
+    assert.ok(lesson.writing.suggested_max_chars<=500);
+    assert.doesNotMatch(JSON.stringify(lesson.writing),/[가-힣]/);
+  }
+  const activities=buildWorksheetActivities([ocean],'middle_school','explain',undefined,'en');
+  assert.equal(activities.writing.standard,'CCSS.ELA-LITERACY.CCRA.W.2');
+  const generated=JSON.stringify({writing:activities.writing,quiz:activities.stories[0].quiz.map(q=>q.question),reflections:activities.stories[0].reflections});
+  assert.doesNotMatch(generated.replace(/“[^”]*”/g,''),/[가-힣]/,'template text is English (quoted source titles may stay Korean)');
+  for(const starter of education.starterLessonsFor('en'))assert.ok(articles.hasEnglish(starter.input.article_ids[0]),starter.id);
+  assert.equal(education.levelLabel('middle_school','ko'),'중학생');
 });
 
 test('the production migration prevents a second paid beta invocation and stops Loop schedules',async()=>{

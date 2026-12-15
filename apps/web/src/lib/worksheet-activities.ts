@@ -1,6 +1,7 @@
 import type {Article} from './articles';
 import type {ReadingLevel} from './education';
 import type {WorksheetGenre} from './worksheet';
+import type {Locale} from './i18n';
 
 const genres={
   debate:{purpose:'토론에서 자신의 입장을 밝히고 상대의 질문에 답하기',audience:'같은 주제로 토론하는 친구들',
@@ -20,37 +21,64 @@ const genres={
     start:'우리도 …를 경험합니다. 이 기사에서는 그 문제를 …라는 관점에서 볼 수 있습니다.'},
 } satisfies Record<WorksheetGenre,{purpose:string;audience:string;outline:string[];start:string}>;
 
-export function worksheetTopics(article:Pick<Article,'id'|'title'|'thoughts'|'questions'>){
+const genresEn={
+  debate:{purpose:'State your position in a debate and answer questions from the other side',audience:'classmates debating the same issue',
+    outline:['Your position and reason','Evidence from the article','A likely counterclaim and your response','One sentence to leave with the class'],
+    start:'On this issue, my position is … because …'},
+  argument:{purpose:'Persuade readers of a claim using evidence',audience:'readers who have not yet made up their minds on this issue',
+    outline:['Introduce the issue and your claim','Evidence that supports your claim','Consider other perspectives','Conclusion and limits'],
+    start:'I believe … is needed. Evidence from the article shows that …'},
+  proposal:{purpose:'Propose a specific action that could solve a problem',audience:'the person in charge at a school, organization or local government',
+    outline:['Who you are writing to and the problem','Evidence from the article','A proposal that can actually be carried out','Expected results and how to check them'],
+    start:'Dear …, to reduce the problem of …, I propose that …'},
+  explain:{purpose:'Explain the key facts, causes and effects clearly',audience:'a friend who has not read the article',
+    outline:['What happened','What the hard words mean','An example that shows a cause or effect','The most important point'],
+    start:'Put simply, the … in this article is …'},
+  column:{purpose:'Connect a current issue to everyday life and leave readers with a question',audience:'readers of a school newspaper or class newsletter',
+    outline:['A question that starts from everyday life','Facts from the article and your view','A view other people might hold','A question for your readers'],
+    start:'We all experience … This article lets us see that through the lens of …'},
+} satisfies Record<WorksheetGenre,{purpose:string;audience:string;outline:string[];start:string}>;
+
+// Common Core anchor standards each writing type practices, shown on the teacher copy for US classrooms.
+export const genreStandard:Record<WorksheetGenre,string>={
+  debate:'CCSS.ELA-LITERACY.CCRA.W.1',argument:'CCSS.ELA-LITERACY.CCRA.W.1',proposal:'CCSS.ELA-LITERACY.CCRA.W.1',
+  explain:'CCSS.ELA-LITERACY.CCRA.W.2',column:'CCSS.ELA-LITERACY.CCRA.W.1',
+};
+
+export function worksheetTopics(article:Pick<Article,'id'|'title'|'thoughts'|'questions'>,loc:Locale='ko'){
   const questions=[...new Set([article.thoughts[0],article.questions[0]].filter(Boolean))];
-  const fallback='이 변화가 영향을 주는 사람을 한 명 골라 어떤 영향을 받는지 생각해 보세요.';
+  const fallback=loc==='en'?'Pick one person this change affects and think about how it affects them.':'이 변화가 영향을 주는 사람을 한 명 골라 어떤 영향을 받는지 생각해 보세요.';
   return (questions.length?questions:[fallback]).map((question,index)=>({id:`${article.id}:${index}`,question,articleId:article.id}));
 }
 
-export function buildWorksheetActivities(articles:Article[],level:ReadingLevel,genre:WorksheetGenre,focus?:string){
-  const topics=articles.flatMap(worksheetTopics);
+export function buildWorksheetActivities(articles:Article[],level:ReadingLevel,genre:WorksheetGenre,focus?:string,loc:Locale='ko'){
+  const en=loc==='en';
+  const topics=articles.flatMap(article=>worksheetTopics(article,loc));
   const chosen=topics.find(topic=>topic.id===focus)??topics[0];
   const stories=articles.map(article=>{
     const sources=article.sources.map((source,index)=>({...source,number:index+1}));
     const evidence=article.keyFacts.filter(fact=>Number.isInteger(fact.source)&&sources[fact.source-1]&&fact.label.trim()&&fact.value.trim());
     const quiz=evidence.slice(0,level==='upper_elementary'?1:2).map(fact=>({
-      question:`기사에서 ‘${fact.label}’에 관해 확인할 수 있는 내용은 무엇인가요?`,
+      question:en?`What does the article report about “${fact.label}”?`:`기사에서 ‘${fact.label}’에 관해 확인할 수 있는 내용은 무엇인가요?`,
       answer:fact.value,source:sources[fact.source-1],
     }));
     if(sources.length>0&&quiz.length<3){
       const source=sources[0];
-      quiz.push({question:`참고 자료 ‘${source.title}’를 제공한 기관이나 매체는 어디인가요?`,answer:source.publisher,source});
+      quiz.push({question:en?`Which organization or outlet published the source “${source.title}”?`:`참고 자료 ‘${source.title}’를 제공한 기관이나 매체는 어디인가요?`,answer:source.publisher,source});
     }
     return {
       id:article.id,title:article.title,date:article.asOf,sources,
       summary:level==='upper_elementary'?(article.pages[0]?.easy||article.dek):article.dek,
-      questions:worksheetTopics(article),
-      reflections:[...new Set([article.thoughts[0],'처음 읽었을 때와 지금의 생각은 어떻게 달라졌나요? 판단에 영향을 준 근거를 함께 적어 보세요.'].filter(Boolean))],
+      questions:worksheetTopics(article,loc),
+      reflections:[...new Set([article.thoughts[0],en?'How has your thinking changed since you first read the article? Write down the evidence that changed it.':'처음 읽었을 때와 지금의 생각은 어떻게 달라졌나요? 판단에 영향을 준 근거를 함께 적어 보세요.'].filter(Boolean))],
       quiz,
     };
   });
   return {stories,writing:chosen?{
-    focus:chosen,...genres[genre],
-    checklist:level==='upper_elementary'?['기사에서 사실을 한 가지 골랐나요?','내 생각에 이유를 붙였나요?']:
+    focus:chosen,...(en?genresEn:genres)[genre],standard:genreStandard[genre],
+    checklist:en?(level==='upper_elementary'?['Did you pick one fact from the article?','Did you give a reason for your opinion?']:
+      ['Did you cite the article or its sources?','Does your claim or proposal connect to the evidence?','Did you write for your audience and purpose?']):
+      level==='upper_elementary'?['기사에서 사실을 한 가지 골랐나요?','내 생각에 이유를 붙였나요?']:
       ['기사나 원문 근거를 표시했나요?','주장이나 제안이 근거와 이어지나요?','읽는 사람과 글의 목적에 맞게 썼나요?'],
   }:null};
 }

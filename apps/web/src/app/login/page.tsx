@@ -5,20 +5,22 @@ import {accountsReady} from '@/lib/account';
 import {Notice} from '@/components/notice';
 import {PublicNav} from '@/components/public-nav';
 import {getL} from '@/lib/locale';
+import {lx,type Locale} from '@/lib/i18n';
 import {worksheetHref,type WorksheetParams} from '@/lib/worksheet';
 
-function AccountForm({message,worksheet}:{message?:string;worksheet?:string}){
-  return <>{message==='adult'?<p className="notice" role="alert">성인 교사 또는 보호자임을 확인해 주세요.</p>:message==='verification-consent'?<p className="notice" role="alert">가입하려면 이메일 인증을 위한 수집·이용 안내를 확인하고 동의해 주세요.</p>:<Notice message={message}/>}<form action={signIn}>
+function AccountForm({message,worksheet,loc='ko'}:{message?:string;worksheet?:string;loc?:Locale}){
+  const L=lx(loc);
+  return <>{message==='adult'?<p className="notice" role="alert">{L('성인 교사 또는 보호자임을 확인해 주세요.','Please confirm that you are an adult teacher or parent.')}</p>:message==='verification-consent'?<p className="notice" role="alert">{L('가입하려면 이메일 인증을 위한 수집·이용 안내를 확인하고 동의해 주세요.','To sign up, please read and agree to how we use your email to verify your account.')}</p>:<Notice message={message} loc={loc}/>}<form action={signIn}>
     {worksheet&&<input type="hidden" name="returnTo" value={worksheet}/>}
-    <label htmlFor="email">이메일</label><input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required maxLength={254}/>
-    <label htmlFor="password">비밀번호</label><input id="password" name="password" type="password" placeholder="10자 이상 입력해 주세요" autoComplete="current-password" required minLength={10} maxLength={128}/>
-    {worksheet&&<label className="worksheet-login-check"><input type="checkbox" name="adult" required/> 저는 성인 교사 또는 보호자입니다.</label>}
-    <button className="primary">로그인 <span>→</span></button>
-    <div className="auth-divider"><span>처음 오셨나요?</span></div>
-    <p className="auth-fine-print">이메일과 인증 정보는 인증 메일 발송과 계정 확인에 사용됩니다. 가입을 완료하거나 가입 취소·삭제를 요청할 때까지 가입 인증 목적으로 보관합니다. 동의하지 않으면 가입 인증을 요청할 수 없습니다. <Link href="/privacy#account-verification">수집·이용 안내</Link></p>
-    <label className="worksheet-login-check"><input type="checkbox" name="verificationConsent"/> 가입 시 이메일 인증을 위한 개인정보 수집·이용에 동의합니다.</label>
-    <button className="secondary" formAction={signUp}>이메일로 시작하기</button>
-  </form><p className="auth-fine-print">{worksheet?'교사 또는 보호자 본인의 이메일 주소를 사용해 주세요.':'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다.'} 이메일 인증을 마치면 이용약관과 개인정보 동의 화면이 열립니다.</p></>;
+    <label htmlFor="email">{L('이메일','Email')}</label><input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required maxLength={254}/>
+    <label htmlFor="password">{L('비밀번호','Password')}</label><input id="password" name="password" type="password" placeholder={L('10자 이상 입력해 주세요','At least 10 characters')} autoComplete="current-password" required minLength={10} maxLength={128}/>
+    {worksheet&&<label className="worksheet-login-check"><input type="checkbox" name="adult" required/> {L('저는 성인 교사 또는 보호자입니다.','I am an adult teacher or parent.')}</label>}
+    <button className="primary">{L('로그인','Sign in')} <span>→</span></button>
+    <div className="auth-divider"><span>{L('처음 오셨나요?','New here?')}</span></div>
+    <p className="auth-fine-print">{L('이메일과 인증 정보는 인증 메일 발송과 계정 확인에 사용됩니다. 가입을 완료하거나 가입 취소·삭제를 요청할 때까지 가입 인증 목적으로 보관합니다. 동의하지 않으면 가입 인증을 요청할 수 없습니다.','We use your email and sign-in details to send a confirmation email and verify your account, and keep them for that purpose until you finish signing up or ask us to cancel or delete them. Without this consent we cannot send the confirmation.')} <Link href="/privacy#account-verification">{L('수집·이용 안내','How we use it')}</Link></p>
+    <label className="worksheet-login-check"><input type="checkbox" name="verificationConsent"/> {L('가입 시 이메일 인증을 위한 개인정보 수집·이용에 동의합니다.','I agree to the use of my email to verify my account.')}</label>
+    <button className="secondary" formAction={signUp}>{L('이메일로 시작하기','Sign up with email')}</button>
+  </form><p className="auth-fine-print">{worksheet?L('교사 또는 보호자 본인의 이메일 주소를 사용해 주세요.','Please use your own email address as the teacher or parent.'):'팀 작업 공간과 수집 자료 연결은 계정이 필요합니다.'} {L('이메일 인증을 마치면 이용약관과 개인정보 동의 화면이 열립니다.','After you confirm your email, you will be asked to accept the Terms and Privacy notice.')}</p></>;
 }
 
 export default async function Login({searchParams}:{searchParams:Promise<WorksheetParams>}){
@@ -27,12 +29,12 @@ export default async function Login({searchParams}:{searchParams:Promise<Workshe
   const message=typeof params.message==='string'?params.message:undefined;
   const login=typeof params.login==='string'?params.login:undefined;
   if(next==='classroom')return <div className="site-page"><PublicNav active="classroom"/>
-    <main id="main" className="login-layout" lang="ko">
-      <section className="login-story"><p className="eyebrow">루프 교육용 · 베타</p><h1>교사·보호자 로그인</h1>
-        <p className="hero-description">성인 교사와 보호자는 로그인 후 활동지를 만들고 인쇄할 수 있어요.</p>
-        <Link className="text-link" href="/classroom#sample">로그인 없이 예시 활동지 보기 →</Link>
+    <main id="main" className="login-layout" lang={loc}>
+      <section className="login-story"><p className="eyebrow">{L('루프 교육용 · 베타','Loop for Classrooms · Beta')}</p><h1>{L('교사·보호자 로그인','Sign in for teachers and parents')}</h1>
+        <p className="hero-description">{L('성인 교사와 보호자는 로그인 후 활동지를 만들고 인쇄할 수 있어요.','Adult teachers and parents can sign in to make and print worksheets.')}</p>
+        <Link className="text-link" href="/classroom#sample">{L('로그인 없이 예시 활동지 보기 →','See a sample worksheet without signing in →')}</Link>
       </section>
-      <section className="auth-form" aria-label="교육용 로그인"><AccountForm message={message} worksheet={worksheetHref(level,article,edition,params)}/></section>
+      <section className="auth-form" aria-label={L('교육용 로그인','Classroom sign-in')}><AccountForm loc={loc} message={message} worksheet={worksheetHref(level,article,edition,params)}/></section>
     </main>
   </div>;
   const loginNotice:Record<string,string>=loc==='en'

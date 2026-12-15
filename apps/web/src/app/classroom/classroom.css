@@ -165,3 +165,6 @@
   .education-reference::details-content, .worksheet-print-answers::details-content { content-visibility: visible; }
 }
 @media (max-width: 540px) { .education-beta-roles { grid-template-columns: 1fr; } }
+.education-standards { color: var(--muted); font-size: 13px; }
+/* No fixed paper size: US printers default to Letter, others to A4, and the worksheet flows to either. */
+@page { margin: 15mm; }
