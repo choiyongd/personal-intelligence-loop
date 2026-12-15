@@ -35,7 +35,7 @@ const levels={
   },
 } satisfies Record<ReadingLevel,{label:string;pageCount:number;terms:number;facts:number;characters:[number,number];heading:string[];question:string;writing:string;outline:string[];scaffold:string[];checklist:string[]}>;
 
-export const educationLevels=Object.entries(levels).map(([id,level])=>({id,label:level.label}));
+export const educationLevels=readingLevel.options.map(id=>({id,label:levels[id].label}));
 export const lessonInput=z.object({
   title:z.string().trim().min(1).max(120),
   article_ids:z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,100}$/)).min(1).max(3)

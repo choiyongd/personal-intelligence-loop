@@ -165,3 +165,40 @@
   .education-reference::details-content, .worksheet-print-answers::details-content { content-visibility: visible; }
 }
 @media (max-width: 540px) { .education-beta-roles { grid-template-columns: 1fr; } }
+
+.worksheet-reading { --worksheet-scale: 1; min-width: 0; }
+.worksheet-reading[data-reading-scale="125"] { --worksheet-scale: 1.25; }
+.worksheet-reading[data-reading-scale="150"] { --worksheet-scale: 1.5; }
+.worksheet-reading[data-reading-scale="200"] { --worksheet-scale: 2; }
+.worksheet-reading-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: 1rem; }
+.worksheet-reading-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.worksheet-reading-controls button, .worksheet-reading-controls select { min-height: 44px; }
+.worksheet-reading-controls button[aria-pressed="true"] { border-color: var(--accent); color: #e5e0ff; }
+.worksheet-reading .education-paper { font-size: calc(1rem * var(--worksheet-scale)); }
+.worksheet-reading .education-paper :where(p,ol,ul,dl,summary,small) { font-size: inherit; line-height: 1.65; }
+.worksheet-reading .education-paper h2 { font-size: 1.55em; }
+.worksheet-reading .education-paper h3 { font-size: 1.3em; }
+.worksheet-reading .education-paper h4 { font-size: 1.08em; }
+.worksheet-reading[data-readable-font="true"] .education-paper,
+.worksheet-reading[data-readable-font="true"] .education-paper :where(h2,h3,h4,p,li,dt,dd,summary) {
+  font-family: Verdana, "Malgun Gothic", Arial, sans-serif;
+  letter-spacing: .035em;
+  word-spacing: .075em;
+  line-height: 1.7;
+}
+.education-page :focus-visible { outline: 2px solid #bcb4ff; outline-offset: 3px; }
+.education-paper :focus-visible { outline-color: #8b2d11; }
+.worksheet-standards,.worksheet-support { margin-block: 1em; padding-block: .5em; border-top: 1px solid var(--classroom-rule,var(--line)); }
+.worksheet-support ol,.worksheet-support ul,.worksheet-standards ul,.worksheet-quiz ol { padding-inline-start: 1.4em; }
+.worksheet-rubric dl { display: grid; gap: .5em; margin-block: .5em 1em; }
+.worksheet-rubric dl > div { display: grid; grid-template-columns: 1.5em minmax(0,1fr); gap: .35em; }
+.worksheet-rubric dt { font-weight: 700; }
+.worksheet-rubric dd { margin: 0; }
+.worksheet-share input { display: block; width: 100%; margin-block: .5rem; }
+.worksheet-share p, .worksheet-share a { overflow-wrap: anywhere; }
+.worksheet-controls .worksheet-activity-options { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); }
+.worksheet-controls select { display: block; max-width: 100%; }
+@media print {
+  .worksheet-reading .education-paper { font-size: 11pt; }
+  .worksheet-support h3, .worksheet-standards summary { break-after: avoid; }
+}

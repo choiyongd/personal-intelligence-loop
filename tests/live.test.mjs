@@ -32,7 +32,52 @@ const {newsletterPhoto}=load(`${lib}/newsletter-design.ts`);
 const {renderIssueEmail}=load(`${lib}/issue-email.ts`);
 const worksheet=load(`${lib}/worksheet.ts`);
 const {buildWorksheetActivities}=load(`${lib}/worksheet-activities.ts`);
+const {worksheetProgram,worksheetTiming}=load(`${lib}/worksheet-program.ts`);
+const {docsCopyLink,worksheetRtf}=load(`${lib}/worksheet-export.ts`);
 const {issueTimelines,timelineView,timelinesForArticle}=load(`${lib}/issue-timelines.ts`);
+
+test('classroom standards correspond to the actual task, discipline, and available sources',()=>{
+  const science=articles.localizedArticle('neuroscience-explainer','en');
+  const civic=articles.localizedArticle('international-explainer','en');
+  const program=(article,selected,genre='explain')=>worksheetProgram(article,'middle_school',selected,genre,'prototype','en');
+  assert.deepEqual(program(science,['summary']).standards,[]);
+  assert.deepEqual(program(science,['media','writing']).standards.map(tag=>tag.code),['RI.7.1','SEP 8 · 6–8','W.7.2']);
+  assert.deepEqual(program(civic,['media','writing'],'proposal').standards.map(tag=>tag.code),['RI.7.1','D3.2.6-8','W.7.1']);
+  assert.deepEqual(program({...science,sources:science.sources.slice(0,1)},['media']).standards.map(tag=>tag.code),['RI.7.1']);
+  const assessment=program(science,['quiz','creative']);
+  assert.equal(assessment.objective.choices.filter(choice=>choice===assessment.objective.answer).length,1);
+  assert.match(assessment.objective.explanation,/source \d/);
+  assert.equal(assessment.exemplar.publisher,science.sources[assessment.exemplar.source-1].publisher);
+  assert.match(assessment.creative.steps.at(-1),/revise/i);
+  for(const duration of ['15','45']){
+    for(const selected of [['summary'],['media','writing','reflection','creative']]){
+      const steps=worksheetTiming(selected,duration);
+      assert.equal(steps.reduce((sum,step)=>sum+step.minutes,0),Number(duration));
+      assert.ok(steps.every(step=>step.minutes>0));
+    }
+  }
+});
+
+test('student sharing only serializes allowed settings and editable exports preserve international text',()=>{
+  const route=worksheet.studentWorksheetHref('high_school',['international-explainer','../private'],{
+    activity:['media','creative','invalid'],genre:'proposal',project:'audio',sheetLang:'en',focus:'international-explainer:1',
+    edition:'private-edition',copy:'teacher',answers:'1',minutes:'15',student:'name',ref:'tracking-id',
+  });
+  const {pathname,searchParams}=new URL(route,'https://loop.invalid');
+  assert.equal(pathname,'/classroom/handout');
+  assert.deepEqual(Object.fromEntries(searchParams),{level:'high_school',article:'international-explainer',sheetLang:'en',generate:'1',
+    genre:'proposal',project:'audio',focus:'international-explainer:1',activity:'creative'});
+  assert.deepEqual(searchParams.getAll('activity'),['media','creative']);
+  const id='schoolDocument_123';
+  assert.equal(docsCopyLink(`https://docs.google.com/document/d/${id}/edit?usp=sharing#heading`),`https://docs.google.com/document/d/${id}/copy`);
+  for(const url of [`http://docs.google.com/document/d/${id}/edit`,`https://docs.google.com.example.com/document/d/${id}/edit`,
+    `https://user@docs.google.com/document/d/${id}/edit`,`https://docs.google.com/spreadsheets/d/${id}/edit`]){
+    assert.equal(docsCopyLink(url),null);
+  }
+  const rtf=worksheetRtf('한 {text}\\\nhttps://example.org/source','ko');
+  assert.ok(rtf.includes('\\u-10916? \\{text\\}\\\\'));
+  assert.ok(rtf.includes('\\par\nhttps://example.org/source'));
+});
 
 test('issue follow-ups require a curated anchor or an exact original document and hide future milestones',()=>{
   const [issue]=issueTimelines;

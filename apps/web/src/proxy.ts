@@ -5,7 +5,7 @@ import { platformAdminEnv, platformAdminCookie } from './lib/platform-admin-env'
 import { REF_COOKIE, REF_COOKIE_DAYS, isReferralCode } from './lib/referral-code';
 
 const authPaths = ['/feed', '/settings', '/saved', '/events', '/publish', '/operations', '/login', '/auth', '/account', '/classroom', '/api/v1/education'];
-const needsAuth = (path: string) => authPaths.some(p => path === p || path.startsWith(`${p}/`));
+const needsAuth = (path: string) => !['/classroom/handout','/classroom/editorial','/classroom/accessibility'].includes(path)&&authPaths.some(p => path === p || path.startsWith(`${p}/`));
 
 // A friend's invite link (/invite/<code>) or a shared story (?ref=<code>) leaves a 30-day note of who sent it.
 // The first invite is kept; the note is read only when this browser becomes a reader.
@@ -16,6 +16,9 @@ function referralCode(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  if(request.nextUrl.pathname==='/classroom/handout'){
+    return NextResponse.next({headers:{'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});
+  }
   const ref = referralCode(request);
   let response = NextResponse.next({ request });
   const path=request.nextUrl.pathname;

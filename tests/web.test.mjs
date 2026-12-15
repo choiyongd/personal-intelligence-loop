@@ -95,3 +95,29 @@ test('the education beta offers printable examples and keeps production tools ad
   assert.doesNotMatch(quiz,/aria-label="글쓰기 과제"/);
   assert.equal((await fetch(`${origin}/api/live?step=beta`,{method:'POST'})).status,401);
 });
+
+test('shared handouts are public, sourced and independent of account and answer-key settings',async()=>{
+  const path='/classroom/handout?article=neuroscience-explainer&sheetLang=en&level=middle_school&activity=media&activity=creative&activity=quiz&project=prototype';
+  const response=await fetch(origin+path+'&copy=teacher&answers=1&ref=abcdef0123&edition=private-item');
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+  assert.equal(response.headers.get('set-cookie'),null);
+  const html=await response.text();
+  assert.match(html,/name="robots" content="noindex, nofollow"/);
+  for(const text of ['Student reading handout','Reading passage','Source and evidence check','Solution prototype','SEP 8','RI.7.1','Multiple choice','Read aloud','Text size','data-handout-source']){
+    assert.ok(html.includes(text),text);
+  }
+  assert.doesNotMatch(html,/Teacher answer key|Scoring rubric|<textarea|<form|\/article\/neuroscience-explainer/);
+  for(const route of ['/classroom/handout?article=private-item&activity=summary','/classroom/handout?article=ai-explainer&sheetLang=en&activity=summary']){
+    assert.equal((await fetch(origin+route)).status,404);
+  }
+  assert.equal((await fetch(origin+'/classroom/handout',{method:'POST'})).status,404);
+});
+
+test('classroom publishes its editorial and accessibility policies in English',async()=>{
+  for(const [route,title] of [['editorial','How we present perspectives'],['accessibility','Accessibility Conformance Report']]){
+    const response=await fetch(`${origin}/classroom/${route}?lang=en`);
+    assert.equal(response.status,200);
+    assert.ok((await response.text()).includes(title));
+  }
+});
